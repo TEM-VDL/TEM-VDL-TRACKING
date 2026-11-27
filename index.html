@@ -1,0 +1,4145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VDL-ATEM MedTrack | Monitoring Inventaris Alkes — Vitu DigiLab</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"]
+          },
+          colors: {
+            vdl: {
+              50: "#eff6ff",
+              100: "#dbeafe",
+              200: "#bfdbfe",
+              300: "#93c5fd",
+              400: "#60a5fa",
+              500: "#2563eb",
+              600: "#1d4ed8",
+              700: "#1e40af",
+              800: "#1e3a8a",
+              900: "#172554"
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS (XLSX) untuk Template, Import & Export Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF untuk Export PDF Vektor Ukuran Label Thermal -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: "Inter", sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-modal {
+      animation: modalFadeIn 0.18s ease-out forwards;
+    }
+
+    /* High-contrast crisp barcode rendering for 203 DPI thermal printers */
+    .thermal-barcode-svg {
+      shape-rendering: crispEdges;
+      image-rendering: pixelated;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Direct Print Rules for Thermal Label Printer (4BARCODE 4B-2054L) */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #thermal-print-area,
+      #thermal-print-area * {
+        visibility: visible !important;
+      }
+      #thermal-print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .thermal-print-page {
+        page-break-after: always;
+        break-after: page;
+        box-sizing: border-box;
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .thermal-print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+  <style id="dynamic-thermal-page-style"></style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Area Khusus Direct Print Thermal (Tersembunyi di Layar Normal) -->
+  <div id="thermal-print-area" class="hidden"></div>
+
+  <!-- ==================== TOP HEADER & INIT PENGENALAN ATEM ==================== -->
+  <header class="bg-gradient-to-r from-slate-950 via-vdl-900 to-slate-900 text-white shadow-lg border-b border-vdl-800/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Identitas Klinik & Sistem -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-vdl-600/30 border border-vdl-400/40 flex items-center justify-center shrink-0 shadow-inner">
+            <i data-lucide="activity" class="w-6 h-6 text-sky-300"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold tracking-wider uppercase bg-sky-500/20 text-sky-200 border border-sky-400/30">
+                Vitu DigiLab (VDL)
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                Unit Teknik Elektromedik (ATEM)
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-1 text-white">
+              VDL-ATEM MedTrack — Sistem Inventaris, Kalibrasi &amp; Maintenance Alkes
+            </h1>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Kendali terpusat inventaris alat kesehatan lintas cabang <strong class="text-white">Vitu DigiLab</strong>, jadwal PM (1/3/6/12 bln), mutasi aset, dan cetak label thermal <strong class="text-sky-300">4BARCODE 4B-2054L (203 DPI)</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Kartu Profil ATEM & Pengaturan -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl px-3.5 py-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/25 border border-sky-300/30 flex items-center justify-center text-sky-200 font-extrabold text-sm shrink-0">
+            AT
+          </div>
+          <div class="min-w-0 pr-2">
+            <div class="text-xs font-bold text-white truncate" id="header-atem-name">ATEM Vitu DigiLab</div>
+            <div class="text-[11px] text-slate-300 truncate" id="header-atem-str">STR ATEM: STR-ATEM-VDL-001 • Elektromedis</div>
+          </div>
+          <button
+            type="button"
+            onclick="openProfileModal()"
+            class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+            title="Ubah Identitas ATEM"
+          >
+            <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+            <span>Profil ATEM</span>
+          </button>
+          <button
+            type="button"
+            onclick="openBranchModal()"
+            class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/30 text-sky-100 text-xs font-semibold transition inline-flex items-center gap-1.5"
+            title="Kelola Daftar Cabang VDL"
+          >
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            <span>Kelola Branch</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+    <!-- Banner Peringatan Maintenance Otomatis -->
+    <div id="maintenance-alert-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-amber-950" id="maintenance-alert-title">
+              Peringatan Jadwal Maintenance Rutin (PM)
+            </h2>
+            <p class="text-xs text-amber-800 mt-0.5 leading-relaxed" id="maintenance-alert-desc"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onclick="filterOnlyDueMaintenance()"
+            class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5 shadow-xs"
+          >
+            <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+            <span>Tampilkan Unit Perlu PM</span>
+          </button>
+          <button
+            type="button"
+            onclick="document.getElementById('maintenance-alert-banner').classList.add('hidden')"
+            class="p-2 rounded-xl text-amber-700 hover:bg-amber-200/60 transition"
+            title="Tutup Peringatan"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">Total Unit Alkes</span>
+          <span class="w-8 h-8 rounded-xl bg-vdl-50 text-vdl-700 flex items-center justify-center">
+            <i data-lucide="stethoscope" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-2" id="stat-total-units">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5" id="stat-branch-scope">Semua Cabang VDL</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">Laik Pakai</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-2xl font-extrabold text-emerald-700 mt-2" id="stat-laik-units">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Siap pelayanan medis</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">Perlu / Segera PM</span>
+          <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+            <i data-lucide="wrench" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-2xl font-extrabold text-amber-600 mt-2" id="stat-due-pm">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Siklus 1 / 3 / 6 / 12 bln</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">Kalibrasi Waspada / Exp</span>
+          <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center">
+            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-2xl font-extrabold text-rose-600 mt-2" id="stat-due-cal">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Jatuh tempo &le; 60 hari</div>
+      </div>
+
+      <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">Riwayat Mutasi Aset</span>
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="text-2xl font-extrabold text-indigo-700 mt-2" id="stat-total-transfers">0</div>
+        <div class="text-[11px] text-slate-500 mt-0.5">Perpindahan antar branch</div>
+      </div>
+    </section>
+
+    <!-- Branch Tabs Navigation -->
+    <section class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <i data-lucide="map-pin" class="w-4 h-4 text-vdl-600"></i>
+          <span>Lokasi Branch Klinik Vitu DigiLab (VDL):</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="convertAllToShortBarcodes()"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition inline-flex items-center gap-1"
+            title="Pastikan seluruh barcode memakai format pendek 7 karakter agar super cepat terbaca scanner"
+          >
+            <i data-lucide="barcode" class="w-3.5 h-3.5 text-vdl-700"></i>
+            <span>Normalisasi Kode Pendek (FTM-001)</span>
+          </button>
+          <button
+            type="button"
+            onclick="confirmResetDefault()"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition inline-flex items-center gap-1"
+            title="Reset database lokal ke 19 data default VDL Jakarta Fatmawati"
+          >
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset Data Default</span>
+          </button>
+        </div>
+      </div>
+      <div id="branch-tabs-container" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Toolbar Aksi: Tambah, Import/Export Excel (dengan Verifikasi), Cetak Batch Thermal -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Tombol Utama -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="openEquipmentModal()"
+            class="px-4 py-2.5 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Tambah Unit Alkes</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openImportModal()"
+            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Import Excel Massal</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="downloadExcelTemplate()"
+            class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Template Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openBatchStickerModal()"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="printer" class="w-4 h-4 text-sky-300"></i>
+            <span>PDF / Cetak Batch Thermal</span>
+          </button>
+        </div>
+
+        <!-- Tombol Export (Semua Dilindungi Verifikasi Ya / Tidak) -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCurrentToExcel()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5 text-vdl-700"></i>
+            <span>Export Inventaris</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="exportAllLogsToExcel()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>Export Semua Log</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="exportAllTransfersToExcel()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Export Mutasi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris Pencarian, Mode Scan Barcode Anti-Tumpuk & Filter Status -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 pt-2 border-t border-slate-100">
+        <div class="md:col-span-6 relative">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <i data-lucide="scan-barcode" class="w-4 h-4 text-vdl-600"></i>
+          </div>
+          <input
+            type="text"
+            id="search-input"
+            onkeydown="handleSearchKeydown(event)"
+            oninput="handleSearchInput(event)"
+            placeholder="Scan barcode (otomatis reset scan ke-2) atau cari nama alat / merk / SN / ruangan..."
+            class="w-full pl-10 pr-24 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-vdl-500 focus:border-vdl-500 bg-slate-50/60"
+          />
+          <button
+            type="button"
+            id="clear-search-btn"
+            onclick="clearSearchInput()"
+            class="hidden absolute inset-y-1.5 right-2 px-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold transition"
+          >
+            Hapus
+          </button>
+        </div>
+
+        <div class="md:col-span-3">
+          <button
+            type="button"
+            id="scan-mode-btn"
+            onclick="toggleScanMode()"
+            class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-2"
+          >
+            <span id="scan-mode-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="scan-mode-label">Mode Scan Barcode: OFF</span>
+          </button>
+        </div>
+
+        <div class="md:col-span-3">
+          <select
+            id="status-filter"
+            onchange="renderDashboard()"
+            class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-vdl-500"
+          >
+            <option value="ALL">Filter Status: Semua Unit</option>
+            <option value="PM_DUE">Perlu / Segera Maintenance (PM)</option>
+            <option value="CAL_DUE">Kalibrasi Waspada / Expired</option>
+            <option value="LAIK">Kondisi: Laik Pakai</option>
+            <option value="MAINTENANCE">Kondisi: Dalam Perbaikan / Rusak</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabel Inventaris Alat Kesehatan -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-bold text-slate-700" id="table-caption">
+          Menampilkan 0 unit alat kesehatan
+        </div>
+        <div class="text-[11px] text-slate-500">
+          Klik <strong class="text-slate-700">Stiker</strong> untuk cetak thermal 203 DPI • <strong class="text-slate-700">Log</strong> untuk riwayat PM/mutasi • <strong class="text-slate-700">Pindah</strong> untuk mutasi cabang
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              <th class="py-3 px-3.5">Barcode &amp; Branch</th>
+              <th class="py-3 px-3.5">Nama Alat, Merk &amp; Type</th>
+              <th class="py-3 px-3.5">No. SN &amp; Kode Asset</th>
+              <th class="py-3 px-3.5">Jadwal &amp; Status PM</th>
+              <th class="py-3 px-3.5">Kalibrasi &amp; Kondisi</th>
+              <th class="py-3 px-3.5 text-right">Aksi ATEM</th>
+            </tr>
+          </thead>
+          <tbody id="equipment-table-body" class="divide-y divide-slate-200/80 text-xs"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: TAMBAH / EDIT UNIT ALAT ==================== -->
+  <div id="equipment-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="stethoscope" class="w-5 h-5 text-sky-300"></i>
+          <h3 id="eq-modal-title" class="text-base font-extrabold">Tambah Unit Alat Kesehatan Baru</h3>
+        </div>
+        <button type="button" onclick="closeEquipmentModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="equipment-form" onsubmit="saveEquipmentForm(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="eq-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Lokasi Branch Klinik VDL *</label>
+            <select
+              id="eq-branch"
+              required
+              onchange="handleEqBranchChange()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-800 focus:ring-2 focus:ring-vdl-500"
+            ></select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kode Barcode Unit (Otomatis / Custom) *</label>
+            <input
+              type="text"
+              id="eq-barcode"
+              required
+              placeholder="Contoh: FTM-020"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono font-bold uppercase text-slate-900 bg-slate-50 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-3">
+            <label class="block font-bold text-slate-700 mb-1">Nama Alat Kesehatan *</label>
+            <input
+              type="text"
+              id="eq-name"
+              required
+              placeholder="Contoh: HS Centrifuge 24 X 10ML"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Merk / Brand *</label>
+            <input
+              type="text"
+              id="eq-brand"
+              required
+              placeholder="Contoh: Biobase"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Type / Model *</label>
+            <input
+              type="text"
+              id="eq-type"
+              required
+              placeholder="Contoh: BKC-TH21"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Lokasi Ruangan *</label>
+            <input
+              type="text"
+              id="eq-room"
+              required
+              placeholder="Contoh: Ruang Lab"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nomor Serial (SN) <span class="text-slate-400 font-normal">(Opsional / boleh kosong)</span></label>
+            <input
+              type="text"
+              id="eq-sn"
+              placeholder="Kosongkan jika tidak ada SN"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Nomor Kode Asset <span class="text-slate-400 font-normal">(Opsional / boleh kosong)</span></label>
+            <input
+              type="text"
+              id="eq-asset-code"
+              placeholder="Kosongkan jika belum ada kode asset"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+        </div>
+
+        <!-- Pengaturan Periode Maintenance (1, 3, 6, 12 Bulan) & Kondisi -->
+        <div class="p-3.5 rounded-2xl bg-vdl-50/70 border border-vdl-200/80 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block font-bold text-vdl-950 mb-1">Periode Maintenance Alat Ini *</label>
+              <select
+                id="eq-maint-period"
+                onchange="updateEqFormPmPreview()"
+                class="w-full px-3 py-2.5 rounded-xl border border-vdl-300 bg-white font-bold text-vdl-900 focus:ring-2 focus:ring-vdl-500"
+              >
+                <option value="1">1 Bulan Sekali</option>
+                <option value="3" selected>3 Bulan Sekali</option>
+                <option value="6">6 Bulan Sekali</option>
+                <option value="12">12 Bulan Sekali</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Tanggal Maintenance Terakhir</label>
+              <input
+                type="date"
+                id="eq-last-maint"
+                onchange="updateEqFormPmPreview()"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-vdl-500"
+              />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kondisi Saat Ini *</label>
+              <select
+                id="eq-condition"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 focus:ring-2 focus:ring-vdl-500"
+              >
+                <option value="Laik Pakai">Laik Pakai</option>
+                <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                <option value="Rusak / Afkir">Rusak / Afkir</option>
+              </select>
+            </div>
+          </div>
+          <div class="text-[11px] font-semibold text-vdl-800 flex items-center gap-1.5" id="eq-pm-next-preview">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+            <span>Estimasi Jadwal Maintenance Berikutnya: -</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tanggal Kalibrasi Terakhir</label>
+            <input
+              type="date"
+              id="eq-last-cal"
+              onchange="autoCalcNextCalibration()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Jatuh Tempo Kalibrasi (+1 Tahun)</label>
+            <input
+              type="date"
+              id="eq-next-cal"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:ring-2 focus:ring-vdl-500"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeEquipmentModal()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-vdl-700 hover:bg-vdl-800 text-white shadow-xs transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan Data Alkes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: LOG MAINTENANCE, KALIBRASI & RIWAYAT MUTASI ==================== -->
+  <div id="log-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="clipboard-check" class="w-5 h-5 text-amber-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Log Maintenance, Kalibrasi &amp; Riwayat Perpindahan</h3>
+            <p class="text-[11px] text-slate-300">Catat tindakan teknis ATEM, hapus log salah input, atau export riwayat khusus unit ini</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openTransferModalFromLog()"
+            class="px-3 py-1.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/40 text-indigo-100 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+            <span>Pindah Lokasi</span>
+          </button>
+          <button
+            type="button"
+            onclick="exportSingleEquipmentLogToExcel()"
+            class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>Export Log Alat (.xlsx)</span>
+          </button>
+          <button type="button" onclick="closeLogModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <!-- Ringkasan Unit Alat -->
+        <div id="log-eq-summary-card" class="bg-slate-50 border border-slate-200 rounded-2xl p-4"></div>
+
+        <!-- Form Input Log Maintenance Baru -->
+        <form onsubmit="saveMaintenanceLog(event)" class="bg-vdl-50/50 border border-vdl-200/80 rounded-2xl p-4 space-y-3.5 text-xs">
+          <input type="hidden" id="log-eq-id" />
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold text-vdl-950 flex items-center gap-1.5">
+              <i data-lucide="plus-square" class="w-4 h-4 text-vdl-700"></i>
+              <span>Tambah Catatan Log Tindakan Baru</span>
+            </h4>
+            <span class="text-[11px] text-slate-500">Otomatis memperbarui jadwal PM &amp; kondisi unit</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Tanggal Tindakan *</label>
+              <input
+                type="date"
+                id="log-date"
+                required
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+              />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Jenis Tindakan *</label>
+              <select
+                id="log-type"
+                required
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900"
+              >
+                <option value="Preventive Maintenance (PM)">Preventive Maintenance (PM)</option>
+                <option value="Kalibrasi Internal / Eksternal">Kalibrasi Internal / Eksternal</option>
+                <option value="Corrective Maintenance (CM)">Corrective Maintenance (CM)</option>
+                <option value="Inspeksi & Uji Fungsi">Inspeksi &amp; Uji Fungsi</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-vdl-900 mb-1">Jenis Periode Maintenance *</label>
+              <select
+                id="log-maint-period"
+                required
+                class="w-full px-3 py-2 rounded-xl border border-vdl-300 bg-white font-bold text-vdl-900"
+              >
+                <option value="1">Periode 1 Bulan</option>
+                <option value="3">Periode 3 Bulan</option>
+                <option value="6">Periode 6 Bulan</option>
+                <option value="12">Periode 12 Bulan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kondisi Setelah Tindakan *</label>
+              <select
+                id="log-condition"
+                required
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900"
+              >
+                <option value="Laik Pakai">Laik Pakai</option>
+                <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                <option value="Rusak / Afkir">Rusak / Afkir</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Uraian Tindakan / Hasil Pengukuran / Sparepart *</label>
+              <input
+                type="text"
+                id="log-notes"
+                required
+                placeholder="Contoh: Pembersihan sensor, uji keselamatan listrik, hasil sesuai standar laik pakai..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+              />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Teknisi ATEM Pelaksana</label>
+              <input
+                type="text"
+                id="log-technician"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold"
+              />
+            </div>
+          </div>
+
+          <!-- Upload Foto Bukti / Verifikasi Tindakan Log -->
+          <div class="bg-white border border-dashed border-vdl-300 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="log-photo-input" class="font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="camera" class="w-4 h-4 text-vdl-700"></i>
+                <span>Upload Foto Bukti / Verifikasi Log <span class="text-slate-400 font-normal">(Opsional, maks. 3 foto)</span></span>
+              </label>
+              <label
+                for="log-photo-input"
+                class="px-3 py-1.5 rounded-lg bg-vdl-50 hover:bg-vdl-100 text-vdl-800 border border-vdl-200 font-bold text-[11px] cursor-pointer transition inline-flex items-center gap-1.5"
+              >
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span>Pilih / Ambil Foto</span>
+              </label>
+            </div>
+            <input
+              type="file"
+              id="log-photo-input"
+              accept="image/*"
+              multiple
+              onchange="handleLogPhotoUpload(event)"
+              class="hidden"
+            />
+            <p class="text-[11px] text-slate-500">
+              Lampirkan foto kondisi alat, stiker kalibrasi, atau hasil pengukuran layar sebagai bukti verifikasi ATEM.
+            </p>
+            <div id="log-photo-preview-list" class="hidden flex flex-wrap gap-2.5 pt-1"></div>
+          </div>
+
+          <div class="flex justify-end">
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold text-xs shadow-xs transition inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Simpan Catatan Log</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Tab Riwayat Maintenance vs Riwayat Perpindahan Lokasi -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+            <button
+              type="button"
+              id="log-tab-maint-btn"
+              onclick="switchLogModalTab('maint')"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-vdl-700 text-white transition inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+              <span id="log-tab-maint-count">Riwayat Maintenance &amp; Kalibrasi (0)</span>
+            </button>
+            <button
+              type="button"
+              id="log-tab-transfer-btn"
+              onclick="switchLogModalTab('transfer')"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              <span id="log-tab-transfer-count">Riwayat Perpindahan Lokasi (0)</span>
+            </button>
+          </div>
+
+          <div id="log-history-list" class="space-y-2.5"></div>
+          <div id="transfer-history-list" class="hidden space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: PINDAH LOKASI / MUTASI ASET ALAT ==================== -->
+  <div id="transfer-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-indigo-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-indigo-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Mutasi / Pindah Lokasi Aset Alat</h3>
+            <p class="text-[11px] text-indigo-200">Pindahkan unit antar branch Vitu DigiLab &amp; catat otomatis ke log mutasi</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTransferModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-indigo-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="executeAssetTransfer(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="tr-eq-id" />
+
+        <div id="tr-source-card" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tanggal Perpindahan *</label>
+            <input
+              type="date"
+              id="tr-date"
+              required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-indigo-900 mb-1">Branch Tujuan Mutasi *</label>
+            <select
+              id="tr-target-branch"
+              required
+              onchange="updateTransferBarcodePreview()"
+              class="w-full px-3 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40 font-bold text-indigo-950"
+            ></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ruangan Tujuan *</label>
+            <input
+              type="text"
+              id="tr-target-room"
+              required
+              placeholder="Contoh: Ruang Poli / Ruang Lab"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Pengaturan Kode Barcode</label>
+            <select
+              id="tr-barcode-mode"
+              onchange="updateTransferBarcodePreview()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold text-slate-800"
+            >
+              <option value="KEEP">Pertahankan Barcode Lama (Stiker Tetap)</option>
+              <option value="NEW_BRANCH">Buat Barcode Baru Sesuai Branch Tujuan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-950" id="tr-barcode-preview">
+          Kode Barcode Setelah Mutasi: -
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Alasan / Keterangan Berita Acara Mutasi *</label>
+          <input
+            type="text"
+            id="tr-reason"
+            required
+            placeholder="Contoh: Kebutuhan operasional MCU cabang Surabaya (BA-MUT-VDL-01)"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-slate-900"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeTransferModal()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Proses Pindah Lokasi &amp; Catat Log</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CETAK STIKER BARCODE & PDF THERMAL (203 DPI) ==================== -->
+  <div id="sticker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="barcode" class="w-5 h-5 text-sky-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Label Stiker Inventaris Alkes — 4BARCODE 4B-2054L</h3>
+            <p class="text-[11px] text-slate-300">Optimasi 203 DPI High-Contrast 100% Hitam Pekat agar terbaca instan oleh Barcode Scanner</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStickerModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <!-- Pengaturan Ukuran Kertas Thermal & Ketebalan -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ukuran Stiker Thermal</label>
+            <select
+              id="thermal-size-preset"
+              onchange="handleThermalPresetChange()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+            >
+              <option value="70x50" selected>70 × 50 mm (Standar 4B-2054L)</option>
+              <option value="60x40">60 × 40 mm (Medium)</option>
+              <option value="50x30">50 × 30 mm (Compact)</option>
+              <option value="100x50">100 × 50 mm (Lebar)</option>
+              <option value="custom">Custom (mm)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Format Kode Barcode</label>
+            <select
+              id="thermal-barcode-format"
+              onchange="updateStickerPreview()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+            >
+              <option value="SHORT" selected>Pendek (FTM-001) — Direkomendasikan</option>
+              <option value="LONG">Panjang (VDL-FTM-ALK-001)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Ketebalan Teks &amp; Garis</label>
+            <select
+              id="thermal-bold-mode"
+              onchange="updateStickerPreview()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800"
+            >
+              <option value="BOLD_203" selected>High-Contrast Bold (203 DPI)</option>
+              <option value="EXTRA_HEAVY">Extra Heavy (Kertas Thermal Pudar)</option>
+            </select>
+          </div>
+
+          <div id="thermal-custom-dims" class="hidden sm:col-span-3 grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Lebar Label (mm, maks 108)</label>
+              <input type="number" id="thermal-custom-w" value="70" min="30" max="108" oninput="updateStickerPreview()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Tinggi Label (mm)</label>
+              <input type="number" id="thermal-custom-h" value="50" min="20" max="150" oninput="updateStickerPreview()" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-bold" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Stiker Live -->
+        <div class="flex flex-col items-center justify-center bg-slate-200/70 p-5 rounded-2xl border border-slate-300">
+          <div
+            id="sticker-live-preview"
+            class="bg-white border-2 border-black rounded-xl shadow-md p-3.5 text-black select-none"
+            style="width: 320px;"
+          ></div>
+          <p class="text-[11px] text-slate-600 mt-2.5 text-center">
+            Tips Driver Seagull <strong>4BARCODE 4B-2054L</strong>: Set <em>Dithering = None</em>, <em>Darkness/Density = 10–13</em>, dan ukuran kertas sesuai preset di atas.
+          </p>
+        </div>
+
+        <!-- Tombol Aksi Stiker -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="copyCurrentStickerBarcode()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold transition inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Salin Kode Barcode</span>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="downloadSingleThermalPDF()"
+              class="px-4 py-2.5 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold shadow-xs transition inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download PDF Thermal</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="printThermalStickerDirect()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print Langsung (4B-2054L)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: PDF / CETAK BATCH LABEL THERMAL ==================== -->
+  <div id="batch-sticker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="layers" class="w-5 h-5 text-sky-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">PDF &amp; Cetak Batch Stiker Thermal Multi-Halaman</h3>
+            <p class="text-[11px] text-slate-300">1 Halaman = 1 Stiker Thermal siap cetak beruntun di 4BARCODE 4B-2054L</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBatchStickerModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleAllBatchCheckboxes(true)" class="px-3 py-1.5 rounded-lg bg-vdl-700 text-white font-bold">Pilih Semua</button>
+            <button type="button" onclick="toggleAllBatchCheckboxes(false)" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-800 font-bold">Kosongkan</button>
+          </div>
+          <div class="font-bold text-slate-700" id="batch-selected-counter">0 unit dipilih</div>
+        </div>
+
+        <div id="batch-equipment-checklist" class="max-h-72 overflow-y-auto divide-y divide-slate-200 border border-slate-200 rounded-xl"></div>
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeBatchStickerModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold"
+          >
+            Tutup
+          </button>
+          <button
+            type="button"
+            onclick="downloadBatchThermalPDF()"
+            class="px-4 py-2.5 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Download PDF Batch Thermal</span>
+          </button>
+          <button
+            type="button"
+            onclick="printBatchThermalStickers()"
+            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print Langsung Batch</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: IMPORT EXCEL MASSAL ==================== -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-emerald-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Import Inventaris Massal dari Excel (.xlsx / .xls / .csv)</h3>
+            <p class="text-[11px] text-emerald-200">Otomatis memecah Jumlah_Unit &gt; 1 menjadi unit individual dengan barcode unik per branch</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeImportModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-emerald-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+          <div>
+            <div class="font-extrabold text-emerald-950">Belum punya format Excel-nya?</div>
+            <div class="text-emerald-800 mt-0.5">Download template resmi Vitu DigiLab yang sudah berisi panduan kode branch &amp; contoh pengisian.</div>
+          </div>
+          <button
+            type="button"
+            onclick="downloadExcelTemplate()"
+            class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shrink-0 inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Download Template Excel</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Pilih File Excel (.xlsx / .xls / .csv)</label>
+            <input
+              type="file"
+              id="excel-file-input"
+              accept=".xlsx,.xls,.csv"
+              onchange="handleExcelFileUpload(event)"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-800"
+            />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mode Penyimpanan Import</label>
+            <select id="import-merge-mode" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+              <option value="APPEND" selected>Tambahkan ke Data Existing (Aman)</option>
+              <option value="REPLACE">Timpa / Ganti Seluruh Data Existing</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="import-preview-container" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between font-bold text-slate-800" id="import-preview-summary"></div>
+          <div class="max-h-64 overflow-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-slate-100 font-extrabold text-slate-700 sticky top-0">
+                <tr>
+                  <th class="p-2.5">Branch Tujuan</th>
+                  <th class="p-2.5">Nama Alat</th>
+                  <th class="p-2.5">Merk / Type</th>
+                  <th class="p-2.5">Qty Unit</th>
+                  <th class="p-2.5">Periode PM</th>
+                  <th class="p-2.5">Ruangan</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeImportModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="execute-import-btn"
+            disabled
+            onclick="executeExcelImport()"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>Proses Import Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 7: PROFIL ATEM & KELOLA BRANCH ==================== -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Identitas ATEM — Vitu DigiLab</h3>
+        <button type="button" onclick="closeProfileModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveProfileForm(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Lengkap ATEM *</label>
+          <input type="text" id="prof-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nomor STR / SIP ATEM *</label>
+          <input type="text" id="prof-str" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Jabatan / Unit Kerja</label>
+          <input type="text" id="prof-role" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-vdl-700 text-white font-bold">Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="branch-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Kelola Cabang Klinik Vitu DigiLab (VDL)</h3>
+        <button type="button" onclick="closeBranchModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-xs">
+        <form onsubmit="addNewBranch(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <input type="text" id="new-branch-code" required placeholder="Kode (mis. VDL-BDG)" class="px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase font-bold" />
+          <input type="text" id="new-branch-name" required placeholder="Nama Branch (mis. VDL Bandung)" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          <button type="submit" class="px-3 py-2 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold">+ Tambah Branch</button>
+        </form>
+        <div id="branch-manage-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 8: CUSTOM CONFIRMATION DIALOG (NO WINDOW.CONFIRM) ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div id="confirm-modal-icon-wrap" class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i id="confirm-modal-icon" data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h3>
+            <p id="confirm-modal-message" class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Apakah Anda yakin ingin melanjutkan tindakan ini?
+            </p>
+          </div>
+        </div>
+        <div id="confirm-modal-guard-wrap" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3">
+          <label class="flex items-start gap-2 text-xs font-semibold text-rose-900 cursor-pointer">
+            <input
+              type="checkbox"
+              id="confirm-modal-guard-check"
+              onchange="toggleConfirmModalGuard()"
+              class="mt-0.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+            />
+            <span id="confirm-modal-guard-label">Saya yakin ingin mereset seluruh data ke kondisi default awal.</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="closeConfirmModal()"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+          >
+            Tidak (Batal)
+          </button>
+          <button
+            type="button"
+            id="confirm-modal-ok-btn"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition"
+          >
+            Ya, Lanjutkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: NORMALISASI & KONVERSI FORMAT BARCODE ==================== -->
+  <div id="normalize-barcode-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="barcode" class="w-5 h-5 text-sky-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Normalisasi &amp; Format Kode Barcode</h3>
+            <p class="text-[11px] text-slate-300">Standarisasi kode barcode seluruh unit agar optimal terbaca scanner 203 DPI</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeNormalizeBarcodeModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div id="normalize-barcode-status-box" class="p-3.5 rounded-xl bg-vdl-50 border border-vdl-200 text-vdl-950 space-y-1"></div>
+
+        <div class="space-y-2">
+          <label class="block font-bold text-slate-700">Pilih Tindakan Standarisasi Barcode:</label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 hover:bg-slate-50 cursor-pointer">
+            <input type="radio" name="normalize-target-mode" value="SHORT_KEEP_NUM" checked onchange="updateNormalizePreviewList()" class="mt-0.5 text-vdl-700" />
+            <div>
+              <div class="font-extrabold text-slate-900">Format Kode Pendek 7 Karakter (Contoh: FTM-001) — Direkomendasikan</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Mengubah format panjang (VDL-FTM-ALK-001) atau kode tak standar menjadi kode pendek 7 karakter yang cepat terbaca barcode reader.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 hover:bg-slate-50 cursor-pointer">
+            <input type="radio" name="normalize-target-mode" value="SHORT_REINDEX" onchange="updateNormalizePreviewList()" class="mt-0.5 text-vdl-700" />
+            <div>
+              <div class="font-extrabold text-slate-900">Urutkan Ulang Nomor Barcode Pendek per Cabang (001, 002, 003...)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Merapikan nomor urut barcode tiap cabang dari awal (misal FTM-001 s.d. FTM-019) tanpa celah nomor.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-300 hover:bg-slate-50 cursor-pointer">
+            <input type="radio" name="normalize-target-mode" value="LONG_FORMAT" onchange="updateNormalizePreviewList()" class="mt-0.5 text-vdl-700" />
+            <div>
+              <div class="font-extrabold text-slate-900">Konversi ke Format Panjang (Contoh: VDL-FTM-ALK-001)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Gunakan hanya jika membutuhkan format kode aset panjang lengkap dengan prefiks klinik.</div>
+            </div>
+          </label>
+        </div>
+
+        <div id="normalize-preview-box" class="max-h-40 overflow-y-auto border border-slate-200 rounded-xl p-2.5 bg-slate-50 space-y-1 font-mono text-[11px]"></div>
+
+        <div class="flex justify-end gap-2.5 pt-2 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="closeNormalizeBarcodeModal()"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="executeBarcodeNormalization()"
+            class="px-4 py-2.5 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold shadow-xs inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Terapkan Perubahan Barcode</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 10: LIGHTBOX PRATINJAU FOTO BUKTI VERIFIKASI LOG ==================== -->
+  <div id="photo-lightbox-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="lightbox-photo-title" class="text-sm font-extrabold truncate">Bukti Foto Verifikasi Log</h3>
+          <p id="lightbox-photo-subtitle" class="text-[11px] text-slate-300 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            id="lightbox-photo-download"
+            href="#"
+            download="Bukti_Log_Alkes_VDL.jpg"
+            class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Simpan Foto</span>
+          </a>
+          <button type="button" onclick="closePhotoLightbox()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="lightbox-photo-img" src="" alt="Bukti Foto Verifikasi Log" class="max-w-full max-h-[68vh] rounded-xl shadow-md object-contain bg-white" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = "vdl_atem_medtrack_v8";
+
+    let appState = null;
+    let selectedBranch = "ALL";
+    let scanModeActive = false;
+    let activeStickerEqId = null;
+    let parsedImportRows = [];
+    let confirmModalCallback = null;
+    let pendingLogPhotos = [];
+
+    // Variabel pelacak scanner barcode beruntun (anti-tumpuk scan ke-1 & ke-2)
+    let lastScannerKeystrokeAt = 0;
+    let scanJustCompleted = false;
+
+    const THERMAL_PRESETS = {
+      "70x50": { w: 70, h: 50 },
+      "60x40": { w: 60, h: 40 },
+      "50x30": { w: 50, h: 30 },
+      "100x50": { w: 100, h: 50 }
+    };
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function addMonthsISO(isoDate, months) {
+      if (!isoDate) return "";
+      const parts = isoDate.split("-").map(Number);
+      if (parts.length !== 3) return "";
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setMonth(d.getMonth() + Number(months || 0));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateID(isoDate) {
+      if (!isoDate) return "-";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function diffDaysFromToday(targetISO) {
+      if (!targetISO) return null;
+      const today = new Date(getTodayISO() + "T00:00:00");
+      const target = new Date(targetISO + "T00:00:00");
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    /**
+     * ============================================================================
+     * GENERATOR BARCODE PENDEK & PANJANG (OPTIMASI 203 DPI 4BARCODE 4B-2054L)
+     * ============================================================================
+     */
+    function getBranchShortPrefix(branchCode) {
+      const clean = String(branchCode || "VDL").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (clean.startsWith("VDL") && clean.length >= 6) {
+        return clean.slice(3, 6);
+      }
+      return clean.slice(0, 3).padEnd(3, "X");
+    }
+
+    function toShortBarcode(rawCode, fallbackBranch = "VDL-FTM", fallbackNum = 1) {
+      const clean = String(rawCode || "").trim().toUpperCase();
+      const shortMatch = clean.match(/^([A-Z0-9]{3})-(\d{3,4})$/);
+      if (shortMatch) return `${shortMatch[1]}-${shortMatch[2].padStart(3, "0")}`;
+
+      const longMatch = clean.match(/^VDL-([A-Z0-9]{3})-ALK-(\d{3,4})$/);
+      if (longMatch) return `${longMatch[1]}-${longMatch[2].padStart(3, "0")}`;
+
+      const prefix = getBranchShortPrefix(fallbackBranch);
+      return `${prefix}-${String(fallbackNum).padStart(3, "0")}`;
+    }
+
+    function toLongBarcode(rawCode, fallbackBranch = "VDL-FTM", fallbackNum = 1) {
+      const short = toShortBarcode(rawCode, fallbackBranch, fallbackNum);
+      const parts = short.split("-");
+      return `VDL-${parts[0]}-ALK-${parts[1]}`;
+    }
+
+    function getNextBarcodeForBranch(branchCode) {
+      const prefix = getBranchShortPrefix(branchCode);
+      let maxSeq = 0;
+      appState.equipments.forEach((eq) => {
+        if (eq.branchCode === branchCode) {
+          const short = toShortBarcode(eq.barcode, branchCode, 0);
+          const m = short.match(/-(\d+)$/);
+          if (m) {
+            const num = parseInt(m[1], 10);
+            if (num > maxSeq) maxSeq = num;
+          }
+        }
+      });
+      return `${prefix}-${String(maxSeq + 1).padStart(3, "0")}`;
+    }
+
+    function computeNormalizedBarcodes(mode) {
+      const branchCounters = {};
+      return appState.equipments.map((eq, idx) => {
+        const bCode = eq.branchCode || "VDL-FTM";
+        branchCounters[bCode] = (branchCounters[bCode] || 0) + 1;
+        const seqNum = branchCounters[bCode];
+
+        let targetCode = eq.barcode;
+        if (mode === "SHORT_REINDEX") {
+          targetCode = `${getBranchShortPrefix(bCode)}-${String(seqNum).padStart(3, "0")}`;
+        } else if (mode === "LONG_FORMAT") {
+          targetCode = toLongBarcode(eq.barcode, bCode, seqNum);
+        } else {
+          targetCode = toShortBarcode(eq.barcode, bCode, seqNum);
+        }
+
+        return {
+          id: eq.id,
+          name: eq.name,
+          branchCode: bCode,
+          oldBarcode: eq.barcode,
+          newBarcode: targetCode,
+          changed: eq.barcode !== targetCode
+        };
+      });
+    }
+
+    function convertAllToShortBarcodes() {
+      const shortPlan = computeNormalizedBarcodes("SHORT_KEEP_NUM");
+      const needShortCount = shortPlan.filter((p) => p.changed).length;
+      const totalUnits = appState.equipments.length;
+
+      const statusBox = document.getElementById("normalize-barcode-status-box");
+      statusBox.innerHTML = `
+        <div class="font-extrabold text-xs">
+          Status Inventaris Saat Ini: ${totalUnits} Total Unit (${needShortCount} unit perlu diubah ke kode pendek, ${totalUnits - needShortCount} unit sudah format pendek)
+        </div>
+        <div class="text-[11px] text-vdl-800">
+          Pilih opsi standarisasi di bawah lalu klik <strong>Terapkan Perubahan Barcode</strong> untuk memproses.
+        </div>
+      `;
+
+      const defaultRadio = document.querySelector('input[name="normalize-target-mode"][value="SHORT_KEEP_NUM"]');
+      if (defaultRadio) defaultRadio.checked = true;
+
+      updateNormalizePreviewList();
+      document.getElementById("normalize-barcode-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeNormalizeBarcodeModal() {
+      document.getElementById("normalize-barcode-modal").classList.add("hidden");
+    }
+
+    function updateNormalizePreviewList() {
+      const selectedRadio = document.querySelector('input[name="normalize-target-mode"]:checked');
+      const mode = selectedRadio ? selectedRadio.value : "SHORT_KEEP_NUM";
+      const plan = computeNormalizedBarcodes(mode);
+      const changedItems = plan.filter((p) => p.changed);
+      const previewBox = document.getElementById("normalize-preview-box");
+
+      if (plan.length === 0) {
+        previewBox.innerHTML = `<div class="text-slate-500 font-sans">Belum ada unit alat di database.</div>`;
+        return;
+      }
+
+      const headerNote =
+        changedItems.length > 0
+          ? `<div class="font-sans font-bold text-emerald-700 mb-1">${changedItems.length} dari ${plan.length} unit akan diperbarui kodenya:</div>`
+          : `<div class="font-sans font-bold text-slate-600 mb-1">Semua ${plan.length} unit sudah sesuai format ini (tetap akan disinkronkan saat diterapkan):</div>`;
+
+      const sampleRows = (changedItems.length > 0 ? changedItems : plan)
+        .slice(0, 8)
+        .map(
+          (item) => `
+          <div class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-200/70 last:border-0">
+            <span class="font-sans text-slate-700 truncate">${escapeHTML(item.name)}</span>
+            <span class="shrink-0">
+              <strong class="text-slate-600">${escapeHTML(item.oldBarcode)}</strong>
+              &rarr;
+              <strong class="${item.changed ? "text-vdl-700" : "text-emerald-700"}">${escapeHTML(item.newBarcode)}</strong>
+            </span>
+          </div>
+        `
+        )
+        .join("");
+
+      previewBox.innerHTML = headerNote + sampleRows;
+    }
+
+    function executeBarcodeNormalization() {
+      const selectedRadio = document.querySelector('input[name="normalize-target-mode"]:checked');
+      const mode = selectedRadio ? selectedRadio.value : "SHORT_KEEP_NUM";
+      const plan = computeNormalizedBarcodes(mode);
+
+      let updated = 0;
+      plan.forEach((item) => {
+        const eq = appState.equipments.find((e) => e.id === item.id);
+        if (eq) {
+          if (eq.barcode !== item.newBarcode) updated++;
+          eq.barcode = item.newBarcode;
+        }
+      });
+
+      saveAppState();
+      closeNormalizeBarcodeModal();
+      renderDashboard();
+
+      const modeLabel =
+        mode === "LONG_FORMAT"
+          ? "Format Panjang (VDL-XXX-ALK-001)"
+          : mode === "SHORT_REINDEX"
+          ? "Kode Pendek Terurut Ulang per Cabang"
+          : "Kode Pendek 7 Karakter (FTM-001)";
+
+      showToast(
+        updated > 0
+          ? `Berhasil memperbarui ${updated} kode barcode ke ${modeLabel}!`
+          : `Sinkronisasi selesai: Seluruh ${plan.length} unit aktif menggunakan ${modeLabel}.`,
+        "success"
+      );
+    }
+
+    /**
+     * ============================================================================
+     * ISO/IEC 15417 CODE 128B ENCODER (EXACT CHECKSUM & CRISP 203 DPI BARS)
+     * ============================================================================
+     */
+    const CODE128_PATTERNS = [
+      "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+      "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+      "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+      "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+      "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+      "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+      "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+      "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+      "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+      "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+      "114131","311141","411131","211412","211214","211232","2331112"
+    ];
+
+    function encodeCode128B(text) {
+      const safeText = String(text || "VDL-001").replace(/[^\x20-\x7E]/g, "-");
+      const START_B = 104;
+      const STOP = 106;
+      const values = [START_B];
+      let checksum = START_B;
+
+      for (let i = 0; i < safeText.length; i++) {
+        const code = safeText.charCodeAt(i) - 32;
+        values.push(code);
+        checksum += code * (i + 1);
+      }
+      values.push(checksum % 103);
+      values.push(STOP);
+
+      const modules = [];
+      values.forEach((val) => {
+        const pat = CODE128_PATTERNS[val];
+        for (let j = 0; j < pat.length; j++) {
+          const width = parseInt(pat[j], 10);
+          const isBar = j % 2 === 0;
+          for (let k = 0; k < width; k++) {
+            modules.push(isBar ? 1 : 0);
+          }
+        }
+      });
+      return modules;
+    }
+
+    function generateCrispBarcodeSVG(text, heightPx = 48) {
+      const modules = encodeCode128B(text);
+      const quietZone = 12; // >= 10X white quiet zone on left & right
+      const totalWidth = modules.length + quietZone * 2;
+      let rects = `<rect x="0" y="0" width="${totalWidth}" height="${heightPx}" fill="#ffffff" />`;
+
+      let runStart = -1;
+      for (let i = 0; i <= modules.length; i++) {
+        if (i < modules.length && modules[i] === 1) {
+          if (runStart === -1) runStart = i;
+        } else if (runStart !== -1) {
+          const runLen = i - runStart;
+          rects += `<rect x="${quietZone + runStart}" y="0" width="${runLen}" height="${heightPx}" fill="#000000" />`;
+          runStart = -1;
+        }
+      }
+
+      return `<svg class="thermal-barcode-svg w-full" viewBox="0 0 ${totalWidth} ${heightPx}" preserveAspectRatio="none" style="height:${heightPx}px; display:block;">${rects}</svg>`;
+    }
+
+    /**
+     * ============================================================================
+     * DEFAULT DATA: VITU DIGILAB (5 BRANCH + 19 UNIT AKTUAL DI VDL-FTM)
+     * ============================================================================
+     */
+    function createDefaultState() {
+      const today = getTodayISO();
+      const branches = [
+        { code: "VDL-FTM", name: "VDL Jakarta Fatmawati", area: "Jakarta Selatan" },
+        { code: "VDL-NRC", name: "VDL NRC Bogor", area: "Bogor" },
+        { code: "VDL-SNT", name: "VDL Jakarta Sunter", area: "Jakarta Utara" },
+        { code: "VDL-SBY", name: "VDL Surabaya", area: "Surabaya" },
+        { code: "VDL-NSD", name: "VDL Nusa Dua", area: "Bali" }
+      ];
+
+      const actualFtmItems = [
+        { name: "HS Centrifuge 24 X 10ML", brand: "Biobase", type: "BKC-TH21", room: "Ruang Laboratorium", period: 3 },
+        { name: "FDR Nano X-Ray Digital Radiography", brand: "Fujifilm", type: "FDR Nano", room: "Ruang Radiologi", period: 6 },
+        { name: "Audiometer with B71W Bone Vibrator", brand: "Radioear", type: "B71W", room: "Ruang Audiometri", period: 6 },
+        { name: "Medical Body Composition", brand: "Seca", type: "Seca 286", room: "Ruang Pemeriksaan MCU", period: 6 },
+        { name: "Spirometer", brand: "Sibelmed", type: "Datospir", room: "Ruang Spirometri", period: 3 },
+        { name: "Blood Pressure Monitor", brand: "Omron", type: "7156", room: "Ruang Triage / Perawat", period: 3 },
+        { name: "Treadmill Stress Test", brand: "GE Healthcare", type: "T2100-ST2", room: "Ruang Treadmill / Jantung", period: 3 },
+        { name: "Defibrillator", brand: "Yuesenmed", type: "YS-AED7000", room: "Ruang Tindakan / Emergency", period: 1 },
+        { name: "USG M-Turbo C", brand: "Fujifilm Sonosite", type: "M-Turbo C", room: "Ruang USG", period: 3 },
+        { name: "Cardiosoft ECG (Unit 1)", brand: "GE Healthcare", type: "Cardiosoft", room: "Ruang EKG 1", period: 3 },
+        { name: "Cardiosoft ECG (Unit 2)", brand: "GE Healthcare", type: "Cardiosoft", room: "Ruang EKG 2", period: 3 },
+        { name: "Thermometer Digital", brand: "Omron", type: "MC-720", room: "Ruang Triage / Perawat", period: 3 },
+        { name: "Oxyone Pulse Oxymetry", brand: "Onemed", type: "Oxyone", room: "Ruang Triage / Perawat", period: 3 },
+        { name: "Ultrasonic Measuring Station (Timbangan Dewasa+Tinggi)", brand: "Seca", type: "Seca 286", room: "Ruang Antropometri", period: 6 },
+        { name: "Bed Elektrik (Unit 1)", brand: "Standard Medical", type: "Electric Bed", room: "Ruang Pemeriksaan 1", period: 12 },
+        { name: "Bed Elektrik (Unit 2)", brand: "Standard Medical", type: "Electric Bed", room: "Ruang Pemeriksaan 2", period: 12 },
+        { name: "Bed Elektrik (Unit 3)", brand: "Standard Medical", type: "Electric Bed", room: "Ruang Pemeriksaan 3", period: 12 },
+        { name: "Bed Elektrik (Unit 4)", brand: "Standard Medical", type: "Electric Bed", room: "Ruang Tindakan", period: 12 },
+        { name: "Body Composition Analyzer", brand: "Seca", type: "Seca 512", room: "Ruang Gizi / MCU", period: 6 }
+      ];
+
+      const equipments = actualFtmItems.map((item, idx) => {
+        const seq = String(idx + 1).padStart(3, "0");
+        const barcode = `FTM-${seq}`;
+        const nextCal = addMonthsISO(today, 12);
+        return {
+          id: `eq-ftm-${seq}`,
+          branchCode: "VDL-FTM",
+          barcode,
+          name: item.name,
+          brand: item.brand,
+          type: item.type,
+          sn: "",
+          assetCode: "",
+          room: item.room,
+          condition: "Laik Pakai",
+          maintenancePeriodMonths: item.period,
+          lastMaintenanceDate: today,
+          lastCalibrationDate: today,
+          nextCalibrationDate: nextCal,
+          maintenanceLogs: [
+            {
+              id: `log-init-${seq}`,
+              date: today,
+              type: "Inspeksi & Uji Fungsi",
+              maintenancePeriodMonths: item.period,
+              conditionAfter: "Laik Pakai",
+              notes: `Pendataan awal inventaris aktual VDL Jakarta Fatmawati (Siklus PM ${item.period} bulan).`,
+              technician: "ATEM Vitu DigiLab"
+            }
+          ],
+          transferLogs: []
+        };
+      });
+
+      return {
+        profile: {
+          name: "ATEM Vitu DigiLab",
+          str: "STR-ATEM-VDL-001",
+          role: "Ahli Teknik Elektromedik — Vitu DigiLab"
+        },
+        branches,
+        equipments
+      };
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.branches) && Array.isArray(parsed.equipments)) {
+            appState = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Gagal membaca localStorage, memakai data default:", err);
+      }
+      appState = createDefaultState();
+      saveAppState();
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast("Gagal menyimpan perubahan ke browser storage.", "error");
+      }
+    }
+
+    /**
+     * ============================================================================
+     * KALKULASI STATUS KALIBRASI & STATUS MAINTENANCE (1, 3, 6, 12 BULAN)
+     * ============================================================================
+     */
+    function getCalibrationStatus(nextCalISO) {
+      if (!nextCalISO) {
+        return {
+          code: "NONE",
+          label: "Belum Kalibrasi",
+          badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+          isAlert: true
+        };
+      }
+      const days = diffDaysFromToday(nextCalISO);
+      if (days < 0) {
+        return {
+          code: "EXPIRED",
+          label: `Expired (${Math.abs(days)} hr lalu)`,
+          badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
+          isAlert: true
+        };
+      }
+      if (days <= 60) {
+        return {
+          code: "WARNING",
+          label: `Segera Kalibrasi (${days} hr)`,
+          badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+          isAlert: true
+        };
+      }
+      return {
+        code: "OK",
+        label: `Valid (${days} hr lagi)`,
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
+        isAlert: false
+      };
+    }
+
+    function getMaintenanceStatus(eq) {
+      const periodMonths = Number(eq.maintenancePeriodMonths || 3);
+      const lastMaintISO =
+        eq.lastMaintenanceDate ||
+        (Array.isArray(eq.maintenanceLogs) && eq.maintenanceLogs.length > 0 ? eq.maintenanceLogs[0].date : "");
+
+      if (!lastMaintISO) {
+        return {
+          periodMonths,
+          lastMaintISO: "",
+          nextMaintISO: "",
+          status: "OVERDUE",
+          label: `Perlu Maintenance! (Siklus ${periodMonths} Bln)`,
+          note: "Belum ada catatan tanggal maintenance terakhir — segera lakukan PM.",
+          badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
+          isDue: true
+        };
+      }
+
+      const nextMaintISO = addMonthsISO(lastMaintISO, periodMonths);
+      const daysLeft = diffDaysFromToday(nextMaintISO);
+
+      if (daysLeft < 0) {
+        return {
+          periodMonths,
+          lastMaintISO,
+          nextMaintISO,
+          status: "OVERDUE",
+          label: `Perlu Maintenance! (Lewat ${Math.abs(daysLeft)} hr)`,
+          note: `Jatuh tempo PM siklus ${periodMonths} bulan terlewati (${formatDateID(nextMaintISO)}).`,
+          badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
+          isDue: true
+        };
+      }
+
+      if (daysLeft <= 14) {
+        return {
+          periodMonths,
+          lastMaintISO,
+          nextMaintISO,
+          status: "DUE_SOON",
+          label: `Segera Maintenance (${daysLeft} hr lagi)`,
+          note: `Jadwal PM siklus ${periodMonths} bulan jatuh tempo ${formatDateID(nextMaintISO)}.`,
+          badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+          isDue: true
+        };
+      }
+
+      return {
+        periodMonths,
+        lastMaintISO,
+        nextMaintISO,
+        status: "OK",
+        label: `Siklus ${periodMonths} Bln (Aman • ${daysLeft} hr)`,
+        note: `PM berikutnya: ${formatDateID(nextMaintISO)}`,
+        badgeClass: "bg-teal-50 text-teal-800 border-teal-200",
+        isDue: false
+      };
+    }
+
+    function getConditionBadge(condition) {
+      const c = condition || "Laik Pakai";
+      if (c === "Laik Pakai") {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Laik Pakai</span>`;
+      }
+      if (c === "Dalam Perbaikan") {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Dalam Perbaikan</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Rusak / Afkir</span>`;
+    }
+
+    /**
+     * ============================================================================
+     * RENDER DASHBOARD, FILTER & PENCARIAN BARCODE ANTI-TUMPUK
+     * ============================================================================
+     */
+    function getBranchScopedEquipments() {
+      if (selectedBranch === "ALL") return appState.equipments;
+      return appState.equipments.filter((eq) => eq.branchCode === selectedBranch);
+    }
+
+    function getFilteredEquipments() {
+      const scoped = getBranchScopedEquipments();
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+      const statusFilter = document.getElementById("status-filter").value;
+
+      return scoped.filter((eq) => {
+        if (query) {
+          const shortCode = toShortBarcode(eq.barcode, eq.branchCode, 1).toLowerCase();
+          const longCode = toLongBarcode(eq.barcode, eq.branchCode, 1).toLowerCase();
+          const haystack = [
+            eq.barcode,
+            shortCode,
+            longCode,
+            eq.name,
+            eq.brand,
+            eq.type,
+            eq.sn,
+            eq.assetCode,
+            eq.room,
+            eq.branchCode
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+
+        if (statusFilter === "PM_DUE") {
+          return getMaintenanceStatus(eq).isDue;
+        }
+        if (statusFilter === "CAL_DUE") {
+          return getCalibrationStatus(eq.nextCalibrationDate).isAlert;
+        }
+        if (statusFilter === "LAIK") {
+          return (eq.condition || "Laik Pakai") === "Laik Pakai";
+        }
+        if (statusFilter === "MAINTENANCE") {
+          return (eq.condition || "Laik Pakai") !== "Laik Pakai";
+        }
+        return true;
+      });
+    }
+
+    function renderDashboard() {
+      // Update Header Profil ATEM
+      document.getElementById("header-atem-name").textContent = appState.profile.name || "ATEM Vitu DigiLab";
+      document.getElementById("header-atem-str").textContent = `STR: ${appState.profile.str || "-"} • ${appState.profile.role || "Elektromedis"}`;
+
+      // Render Branch Tabs
+      const tabsContainer = document.getElementById("branch-tabs-container");
+      const allCount = appState.equipments.length;
+      let tabsHTML = `
+        <button
+          type="button"
+          onclick="selectBranch('ALL')"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-2 border ${
+            selectedBranch === "ALL"
+              ? "bg-vdl-700 text-white border-vdl-700 shadow-xs"
+              : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+          }"
+        >
+          <span>Semua Branch</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] ${
+            selectedBranch === "ALL" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+          }">${allCount}</span>
+        </button>
+      `;
+
+      appState.branches.forEach((b) => {
+        const count = appState.equipments.filter((eq) => eq.branchCode === b.code).length;
+        const active = selectedBranch === b.code;
+        tabsHTML += `
+          <button
+            type="button"
+            onclick="selectBranch('${escapeHTML(b.code)}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 border ${
+              active
+                ? "bg-vdl-700 text-white border-vdl-700 shadow-xs"
+                : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+            }"
+          >
+            <span class="font-mono text-[11px] ${active ? "text-sky-200" : "text-vdl-700"}">${escapeHTML(b.code)}</span>
+            <span>${escapeHTML(b.name)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${
+              active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+            }">${count}</span>
+          </button>
+        `;
+      });
+      tabsContainer.innerHTML = tabsHTML;
+
+      // Update KPI Cards & Peringatan Maintenance
+      const scoped = getBranchScopedEquipments();
+      const laikCount = scoped.filter((e) => (e.condition || "Laik Pakai") === "Laik Pakai").length;
+      const duePmList = scoped.filter((e) => getMaintenanceStatus(e).isDue);
+      const dueCalList = scoped.filter((e) => getCalibrationStatus(e.nextCalibrationDate).isAlert);
+      const totalTransfers = scoped.reduce((acc, e) => acc + (Array.isArray(e.transferLogs) ? e.transferLogs.length : 0), 0);
+
+      document.getElementById("stat-total-units").textContent = scoped.length;
+      const activeBranchObj = appState.branches.find((b) => b.code === selectedBranch);
+      document.getElementById("stat-branch-scope").textContent = activeBranchObj
+        ? `${activeBranchObj.name} (${activeBranchObj.code})`
+        : `Semua ${appState.branches.length} Cabang VDL`;
+      document.getElementById("stat-laik-units").textContent = laikCount;
+      document.getElementById("stat-due-pm").textContent = duePmList.length;
+      document.getElementById("stat-due-cal").textContent = dueCalList.length;
+      document.getElementById("stat-total-transfers").textContent = totalTransfers;
+
+      const alertBanner = document.getElementById("maintenance-alert-banner");
+      if (duePmList.length > 0) {
+        alertBanner.classList.remove("hidden");
+        const sampleNames = duePmList
+          .slice(0, 3)
+          .map((e) => `${e.name} (${e.barcode})`)
+          .join(", ");
+        document.getElementById("maintenance-alert-title").textContent = `Perhatian ATEM: ${duePmList.length} Unit Alat Perlu / Mendekati Jadwal Maintenance!`;
+        document.getElementById("maintenance-alert-desc").textContent = `Unit terdeteksi: ${sampleNames}${
+          duePmList.length > 3 ? `, dan ${duePmList.length - 3} unit lainnya` : ""
+        }. Segera lakukan Preventive Maintenance sesuai siklus masing-masing alat.`;
+      } else {
+        alertBanner.classList.add("hidden");
+      }
+
+      // Render Tabel Inventaris
+      const filtered = getFilteredEquipments();
+      document.getElementById("table-caption").textContent = `Menampilkan ${filtered.length} dari ${scoped.length} unit alat kesehatan`;
+
+      const tbody = document.getElementById("equipment-table-body");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 px-4 text-center">
+              <div class="max-w-md mx-auto space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                  <i data-lucide="package-open" class="w-6 h-6"></i>
+                </div>
+                <div class="text-sm font-bold text-slate-700">Belum ada unit alat kesehatan pada tampilan ini</div>
+                <p class="text-xs text-slate-500">
+                  Silakan klik <strong>Tambah Unit Alkes</strong> atau gunakan <strong>Import Excel Massal</strong> untuk mengisi data cabang ini.
+                </p>
+              </div>
+            </td>
+          </tr>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((eq) => {
+          const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+          const maint = getMaintenanceStatus(eq);
+          const cal = getCalibrationStatus(eq.nextCalibrationDate);
+          const logCount = Array.isArray(eq.maintenanceLogs) ? eq.maintenanceLogs.length : 0;
+          const trCount = Array.isArray(eq.transferLogs) ? eq.transferLogs.length : 0;
+          const latestTransfer = trCount > 0 ? eq.transferLogs[0] : null;
+          const transferBadgeHTML = latestTransfer
+            ? `<button
+                type="button"
+                onclick="openLogModal('${escapeHTML(eq.id)}'); switchLogModalTab('transfer');"
+                title="Alat pernah dimutasi (${trCount}x) • Terakhir ${formatDateID(latestTransfer.date)}: ${escapeHTML(latestTransfer.fromBranchCode)} (${escapeHTML(latestTransfer.fromRoom)}) → ${escapeHTML(latestTransfer.toBranchCode)} (${escapeHTML(latestTransfer.toRoom)})"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-mono text-[10px] font-extrabold tracking-tight transition align-middle"
+              >
+                <i data-lucide="arrow-left-right" class="w-2.5 h-2.5 text-indigo-600 shrink-0"></i>
+                <span>MUTASI ${trCount}x (${escapeHTML(latestTransfer.fromBranchCode)}&rarr;${escapeHTML(latestTransfer.toBranchCode)})</span>
+              </button>`
+            : "";
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition ${maint.status === "OVERDUE" ? "bg-rose-50/30" : ""}">
+              <td class="py-3.5 px-3.5 align-top">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono font-extrabold text-xs tracking-wide">
+                  <i data-lucide="barcode" class="w-3.5 h-3.5 text-sky-300"></i>
+                  <span>${escapeHTML(eq.barcode)}</span>
+                </div>
+                <div class="mt-1.5 font-bold text-vdl-800 text-[11px]">
+                  ${escapeHTML(branchObj ? branchObj.name : eq.branchCode)}
+                </div>
+                <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                  <i data-lucide="door-open" class="w-3 h-3 text-slate-400"></i>
+                  <span>${escapeHTML(eq.room)}</span>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3.5 align-top">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-extrabold text-slate-900 text-[13px] leading-snug">${escapeHTML(eq.name)}</span>
+                  ${transferBadgeHTML}
+                </div>
+                <div class="text-slate-600 font-medium mt-0.5">
+                  Merk: <strong class="text-slate-800">${escapeHTML(eq.brand)}</strong> • Type: <strong class="text-slate-800">${escapeHTML(eq.type)}</strong>
+                </div>
+                ${
+                  maint.isDue
+                    ? `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100/90 text-amber-900 border border-amber-300 text-[10.5px] font-bold">
+                        <i data-lucide="alert-circle" class="w-3 h-3 text-amber-700 shrink-0"></i>
+                        <span>${escapeHTML(maint.note)}</span>
+                      </div>`
+                    : ""
+                }
+              </td>
+
+              <td class="py-3.5 px-3.5 align-top space-y-1">
+                <div>
+                  <span class="text-[10.5px] font-semibold text-slate-400 block">No. Serial (SN):</span>
+                  ${
+                    eq.sn
+                      ? `<span class="font-mono font-bold text-slate-800">${escapeHTML(eq.sn)}</span>`
+                      : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10.5px]">Tidak Ada / N/A</span>`
+                  }
+                </div>
+                <div>
+                  <span class="text-[10.5px] font-semibold text-slate-400 block">Kode Asset:</span>
+                  ${
+                    eq.assetCode
+                      ? `<span class="font-mono font-bold text-slate-800">${escapeHTML(eq.assetCode)}</span>`
+                      : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10.5px]">Belum Ada / N/A</span>`
+                  }
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3.5 align-top space-y-1">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold ${maint.badgeClass}">
+                  ${escapeHTML(maint.label)}
+                </span>
+                <div class="text-[11px] text-slate-500">
+                  PM Terakhir: <strong class="text-slate-700">${formatDateID(maint.lastMaintISO)}</strong>
+                </div>
+                <div class="text-[10.5px] text-slate-500">
+                  Log: <strong>${logCount}</strong> catatan • Mutasi: <strong>${trCount}x</strong>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3.5 align-top space-y-1.5">
+                <div>${getConditionBadge(eq.condition)}</div>
+                <div>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${cal.badgeClass}">
+                    Kal: ${escapeHTML(cal.label)}
+                  </span>
+                </div>
+                <div class="text-[10.5px] text-slate-500">
+                  Exp Kal: <strong>${formatDateID(eq.nextCalibrationDate)}</strong>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3.5 align-top text-right">
+                <div class="inline-flex flex-wrap justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onclick="openStickerModal('${escapeHTML(eq.id)}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition inline-flex items-center gap-1"
+                    title="Cetak Stiker / Download PDF Thermal 203 DPI"
+                  >
+                    <i data-lucide="barcode" class="w-3.5 h-3.5 text-sky-300"></i>
+                    <span>Stiker</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="openLogModal('${escapeHTML(eq.id)}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-vdl-50 hover:bg-vdl-100 text-vdl-800 border border-vdl-200 font-bold text-[11px] transition inline-flex items-center gap-1"
+                    title="Catat & Lihat Riwayat Log Maintenance"
+                  >
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                    <span>Log</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="openTransferModal('${escapeHTML(eq.id)}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px] transition inline-flex items-center gap-1"
+                    title="Pindah Lokasi / Mutasi Aset ke Branch Lain"
+                  >
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                    <span>Pindah</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="openEquipmentModal('${escapeHTML(eq.id)}')"
+                    class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+                    title="Edit Data Alat"
+                  >
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="deleteEquipment('${escapeHTML(eq.id)}')"
+                    class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
+                    title="Hapus Unit Alat"
+                  >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      refreshIcons();
+    }
+
+    function selectBranch(code) {
+      selectedBranch = code;
+      renderDashboard();
+    }
+
+    function filterOnlyDueMaintenance() {
+      document.getElementById("status-filter").value = "PM_DUE";
+      renderDashboard();
+      showToast("Menampilkan unit yang memerlukan / mendekati jadwal maintenance.", "info");
+    }
+
+    /**
+     * ============================================================================
+     * ANTI-TUMPUK SCANNER BARCODE BERUNTUN (SCAN KE-1 -> OTOMATIS GANTI KE-2)
+     * ============================================================================
+     */
+    function toggleScanMode() {
+      scanModeActive = !scanModeActive;
+      const btn = document.getElementById("scan-mode-btn");
+      const dot = document.getElementById("scan-mode-dot");
+      const label = document.getElementById("scan-mode-label");
+      const input = document.getElementById("search-input");
+
+      if (scanModeActive) {
+        btn.className =
+          "w-full py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-600 text-white text-xs font-extrabold transition inline-flex items-center justify-center gap-2 shadow-xs";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-white animate-ping";
+        label.textContent = "Mode Scan Barcode: ON";
+        input.value = "";
+        scanJustCompleted = false;
+        input.focus();
+        showToast("Mode Scan Barcode AKTIF — Tembakkan barcode ke-1, lalu langsung ke-2 tanpa perlu hapus manual.", "success");
+      } else {
+        btn.className =
+          "w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-2";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+        label.textContent = "Mode Scan Barcode: OFF";
+      }
+      renderDashboard();
+    }
+
+    function handleSearchKeydown(event) {
+      const input = event.target;
+      const now = Date.now();
+      const gap = now - lastScannerKeystrokeAt;
+
+      // Jika scan sebelumnya baru selesai (atau jeda scanner > 200ms setelah scan),
+      // karakter pertama dari scan ke-2 otomatis menghapus isi scan ke-1!
+      if (
+        event.key.length === 1 &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        (scanJustCompleted || (scanModeActive && gap > 220 && input.value.length > 0))
+      ) {
+        input.value = "";
+        scanJustCompleted = false;
+      }
+
+      if (event.key.length === 1) {
+        lastScannerKeystrokeAt = now;
+      }
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const scannedCode = input.value.trim();
+        if (!scannedCode) return;
+
+        scanJustCompleted = true;
+        processScannedBarcode(scannedCode);
+
+        if (scanModeActive) {
+          // Kosongkan kolom segera setelah match agar siap untuk scan barcode ke-2
+          input.value = "";
+          input.focus();
+        }
+      }
+    }
+
+    function handleSearchInput(event) {
+      const val = event.target.value;
+      const clearBtn = document.getElementById("clear-search-btn");
+      if (val.length > 0) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+      }
+      renderDashboard();
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById("search-input");
+      input.value = "";
+      scanJustCompleted = false;
+      document.getElementById("clear-search-btn").classList.add("hidden");
+      renderDashboard();
+      input.focus();
+    }
+
+    function processScannedBarcode(rawScanned) {
+      const q = rawScanned.trim().toUpperCase();
+      const found = appState.equipments.find((eq) => {
+        const b = eq.barcode.toUpperCase();
+        const s = toShortBarcode(eq.barcode, eq.branchCode, 1).toUpperCase();
+        const l = toLongBarcode(eq.barcode, eq.branchCode, 1).toUpperCase();
+        return b === q || s === q || l === q;
+      });
+
+      if (found) {
+        selectedBranch = found.branchCode;
+        document.getElementById("status-filter").value = "ALL";
+        renderDashboard();
+        openLogModal(found.id);
+        showToast(`Barcode ${found.barcode} terdeteksi: ${found.name}`, "success");
+      } else {
+        renderDashboard();
+        showToast(`Kode barcode "${rawScanned}" tidak ditemukan di database.`, "warning");
+      }
+    }
+
+    // Global listener agar saat modal Log terbuka dan pengguna langsung scan barcode ke-2,
+    // otomatis berpindah ke alat ke-2 tanpa menumpuk!
+    let globalScanBuffer = "";
+    let globalLastKeyTime = 0;
+    document.addEventListener("keydown", function (e) {
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      const isTypingInField = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
+      if (isTypingInField) return;
+
+      const now = Date.now();
+      if (now - globalLastKeyTime > 120) {
+        globalScanBuffer = "";
+      }
+      globalLastKeyTime = now;
+
+      if (e.key === "Enter" && globalScanBuffer.length >= 4) {
+        const code = globalScanBuffer;
+        globalScanBuffer = "";
+        processScannedBarcode(code);
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        globalScanBuffer += e.key;
+      }
+    });
+
+    /**
+     * ============================================================================
+     * MODAL TAMBAH / EDIT / HAPUS UNIT ALAT KESEHATAN
+     * ============================================================================
+     */
+    function openEquipmentModal(equipmentId = null) {
+      const branchSelect = document.getElementById("eq-branch");
+      branchSelect.innerHTML = appState.branches
+        .map((b) => `<option value="${escapeHTML(b.code)}">${escapeHTML(b.code)} — ${escapeHTML(b.name)}</option>`)
+        .join("");
+
+      if (equipmentId) {
+        const eq = appState.equipments.find((item) => item.id === equipmentId);
+        if (!eq) return;
+
+        document.getElementById("eq-modal-title").textContent = `Edit Unit Alat — ${eq.barcode}`;
+        document.getElementById("eq-id").value = eq.id;
+        branchSelect.value = eq.branchCode;
+        document.getElementById("eq-barcode").value = eq.barcode;
+        document.getElementById("eq-name").value = eq.name;
+        document.getElementById("eq-brand").value = eq.brand;
+        document.getElementById("eq-type").value = eq.type;
+        document.getElementById("eq-room").value = eq.room;
+        document.getElementById("eq-sn").value = eq.sn || "";
+        document.getElementById("eq-asset-code").value = eq.assetCode || "";
+        document.getElementById("eq-maint-period").value = String(eq.maintenancePeriodMonths || 3);
+        document.getElementById("eq-last-maint").value = eq.lastMaintenanceDate || "";
+        document.getElementById("eq-condition").value = eq.condition || "Laik Pakai";
+        document.getElementById("eq-last-cal").value = eq.lastCalibrationDate || "";
+        document.getElementById("eq-next-cal").value = eq.nextCalibrationDate || "";
+      } else {
+        const defaultBranch = selectedBranch !== "ALL" ? selectedBranch : appState.branches[0].code;
+        document.getElementById("eq-modal-title").textContent = "Tambah Unit Alat Kesehatan Baru";
+        document.getElementById("eq-id").value = "";
+        branchSelect.value = defaultBranch;
+        document.getElementById("eq-barcode").value = getNextBarcodeForBranch(defaultBranch);
+        document.getElementById("eq-name").value = "";
+        document.getElementById("eq-brand").value = "";
+        document.getElementById("eq-type").value = "";
+        document.getElementById("eq-room").value = "";
+        document.getElementById("eq-sn").value = "";
+        document.getElementById("eq-asset-code").value = "";
+        document.getElementById("eq-maint-period").value = "3";
+        document.getElementById("eq-last-maint").value = getTodayISO();
+        document.getElementById("eq-condition").value = "Laik Pakai";
+        document.getElementById("eq-last-cal").value = getTodayISO();
+        document.getElementById("eq-next-cal").value = addMonthsISO(getTodayISO(), 12);
+      }
+
+      updateEqFormPmPreview();
+      document.getElementById("equipment-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeEquipmentModal() {
+      document.getElementById("equipment-modal").classList.add("hidden");
+    }
+
+    function handleEqBranchChange() {
+      const isNew = !document.getElementById("eq-id").value;
+      if (isNew) {
+        const branchCode = document.getElementById("eq-branch").value;
+        document.getElementById("eq-barcode").value = getNextBarcodeForBranch(branchCode);
+      }
+    }
+
+    function autoCalcNextCalibration() {
+      const lastCal = document.getElementById("eq-last-cal").value;
+      if (lastCal) {
+        document.getElementById("eq-next-cal").value = addMonthsISO(lastCal, 12);
+      }
+    }
+
+    function updateEqFormPmPreview() {
+      const period = Number(document.getElementById("eq-maint-period").value || 3);
+      const lastMaint = document.getElementById("eq-last-maint").value;
+      const el = document.getElementById("eq-pm-next-preview");
+      if (lastMaint) {
+        const nextDate = addMonthsISO(lastMaint, period);
+        el.innerHTML = `<i data-lucide="calendar-check" class="w-3.5 h-3.5"></i><span>Estimasi Jadwal Maintenance Berikutnya (+${period} bulan): <strong>${formatDateID(nextDate)}</strong></span>`;
+      } else {
+        el.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Isi tanggal maintenance terakhir untuk menghitung jatuh tempo siklus ${period} bulan.</span>`;
+      }
+      refreshIcons();
+    }
+
+    function saveEquipmentForm(event) {
+      event.preventDefault();
+      const id = document.getElementById("eq-id").value;
+      const branchCode = document.getElementById("eq-branch").value;
+      const barcode = document.getElementById("eq-barcode").value.trim().toUpperCase();
+      const name = document.getElementById("eq-name").value.trim();
+      const brand = document.getElementById("eq-brand").value.trim();
+      const type = document.getElementById("eq-type").value.trim();
+      const room = document.getElementById("eq-room").value.trim();
+      const sn = document.getElementById("eq-sn").value.trim();
+      const assetCode = document.getElementById("eq-asset-code").value.trim();
+      const maintenancePeriodMonths = Number(document.getElementById("eq-maint-period").value || 3);
+      const lastMaintenanceDate = document.getElementById("eq-last-maint").value;
+      const condition = document.getElementById("eq-condition").value;
+      const lastCalibrationDate = document.getElementById("eq-last-cal").value;
+      const nextCalibrationDate = document.getElementById("eq-next-cal").value;
+
+      const duplicate = appState.equipments.find((item) => item.barcode.toUpperCase() === barcode && item.id !== id);
+      if (duplicate) {
+        showToast(`Kode barcode "${barcode}" sudah dipakai oleh ${duplicate.name}.`, "error");
+        return;
+      }
+
+      if (id) {
+        const eq = appState.equipments.find((item) => item.id === id);
+        if (eq) {
+          eq.branchCode = branchCode;
+          eq.barcode = barcode;
+          eq.name = name;
+          eq.brand = brand;
+          eq.type = type;
+          eq.room = room;
+          eq.sn = sn;
+          eq.assetCode = assetCode;
+          eq.maintenancePeriodMonths = maintenancePeriodMonths;
+          eq.lastMaintenanceDate = lastMaintenanceDate;
+          eq.condition = condition;
+          eq.lastCalibrationDate = lastCalibrationDate;
+          eq.nextCalibrationDate = nextCalibrationDate;
+        }
+        showToast(`Data alat "${name}" (${barcode}) berhasil diperbarui.`, "success");
+      } else {
+        appState.equipments.push({
+          id: "eq-" + Date.now(),
+          branchCode,
+          barcode,
+          name,
+          brand,
+          type,
+          sn,
+          assetCode,
+          room,
+          condition,
+          maintenancePeriodMonths,
+          lastMaintenanceDate,
+          lastCalibrationDate,
+          nextCalibrationDate,
+          maintenanceLogs: [
+            {
+              id: "log-" + Date.now(),
+              date: lastMaintenanceDate || getTodayISO(),
+              type: "Inspeksi & Uji Fungsi",
+              maintenancePeriodMonths,
+              conditionAfter: condition,
+              notes: `Registrasi unit baru di ${branchCode} (Siklus PM ${maintenancePeriodMonths} bulan).`,
+              technician: appState.profile.name
+            }
+          ],
+          transferLogs: []
+        });
+        showToast(`Unit baru "${name}" (${barcode}) berhasil ditambahkan.`, "success");
+      }
+
+      saveAppState();
+      closeEquipmentModal();
+      renderDashboard();
+    }
+
+    function deleteEquipment(equipmentId) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq) return;
+
+      openConfirmModal(
+        "Hapus Unit Alat Kesehatan?",
+        `Apakah Anda yakin ingin menghapus unit "${eq.name}" (${eq.barcode}) beserta seluruh riwayat log-nya?`,
+        () => {
+          appState.equipments = appState.equipments.filter((item) => item.id !== equipmentId);
+          saveAppState();
+          renderDashboard();
+          showToast(`Unit "${eq.name}" (${eq.barcode}) telah dihapus.`, "info");
+        },
+        { variant: "danger", okLabel: "Ya, Hapus Unit" }
+      );
+    }
+
+    /**
+     * ============================================================================
+     * MODAL LOG MAINTENANCE, KALIBRASI & HAPUS LOG JIKA SALAH KLIK
+     * ============================================================================
+     */
+    function openLogModal(equipmentId) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq) return;
+
+      const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      const maint = getMaintenanceStatus(eq);
+      const cal = getCalibrationStatus(eq.nextCalibrationDate);
+
+      document.getElementById("log-eq-id").value = eq.id;
+      document.getElementById("log-date").value = getTodayISO();
+      document.getElementById("log-maint-period").value = String(eq.maintenancePeriodMonths || 3);
+      document.getElementById("log-condition").value = eq.condition || "Laik Pakai";
+      document.getElementById("log-notes").value = "";
+      document.getElementById("log-technician").value = appState.profile.name || "ATEM Vitu DigiLab";
+      pendingLogPhotos = [];
+      const photoInput = document.getElementById("log-photo-input");
+      if (photoInput) photoInput.value = "";
+      renderPendingLogPhotosPreview();
+
+      document.getElementById("log-eq-summary-card").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono font-extrabold text-xs">${escapeHTML(eq.barcode)}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-vdl-100 text-vdl-900 font-bold text-xs">${escapeHTML(branchObj ? branchObj.name : eq.branchCode)} • ${escapeHTML(eq.room)}</span>
+              ${getConditionBadge(eq.condition)}
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHTML(eq.name)}</h4>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Merk: <strong>${escapeHTML(eq.brand)}</strong> • Type: <strong>${escapeHTML(eq.type)}</strong> •
+              SN: <strong>${escapeHTML(eq.sn || "Tidak Ada / N/A")}</strong> •
+              Asset: <strong>${escapeHTML(eq.assetCode || "Belum Ada / N/A")}</strong>
+            </p>
+          </div>
+          <div class="text-xs space-y-1 sm:text-right shrink-0">
+            <div><span class="px-2 py-0.5 rounded-md border font-bold text-[11px] ${maint.badgeClass}">${escapeHTML(maint.label)}</span></div>
+            <div><span class="px-2 py-0.5 rounded-md border font-bold text-[11px] ${cal.badgeClass}">Kal: ${escapeHTML(cal.label)}</span></div>
+          </div>
+        </div>
+      `;
+
+      renderMaintenanceHistoryList(eq);
+      renderTransferHistoryList(eq);
+      switchLogModalTab("maint");
+
+      document.getElementById("log-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeLogModal() {
+      document.getElementById("log-modal").classList.add("hidden");
+    }
+
+    function switchLogModalTab(tab) {
+      const maintBtn = document.getElementById("log-tab-maint-btn");
+      const transferBtn = document.getElementById("log-tab-transfer-btn");
+      const maintList = document.getElementById("log-history-list");
+      const transferList = document.getElementById("transfer-history-list");
+
+      if (tab === "transfer") {
+        transferBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-indigo-700 text-white transition inline-flex items-center gap-1.5";
+        maintBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center gap-1.5";
+        transferList.classList.remove("hidden");
+        maintList.classList.add("hidden");
+      } else {
+        maintBtn.className = "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-vdl-700 text-white transition inline-flex items-center gap-1.5";
+        transferBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center gap-1.5";
+        maintList.classList.remove("hidden");
+        transferList.classList.add("hidden");
+      }
+      refreshIcons();
+    }
+
+    function renderMaintenanceHistoryList(eq) {
+      const logs = Array.isArray(eq.maintenanceLogs) ? eq.maintenanceLogs : [];
+      document.getElementById("log-tab-maint-count").textContent = `Riwayat Maintenance & Kalibrasi (${logs.length})`;
+      const container = document.getElementById("log-history-list");
+
+      if (logs.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Belum ada catatan log maintenance untuk alat ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = logs
+        .map(
+          (log) => {
+            const photos = Array.isArray(log.photos) ? log.photos : [];
+            const photosHTML =
+              photos.length > 0
+                ? `<div class="pt-1.5 flex flex-wrap items-center gap-2">
+                    ${photos
+                      .map(
+                        (p, pIdx) => `
+                        <button
+                          type="button"
+                          onclick="openPhotoLightbox('${escapeHTML(eq.id)}', '${escapeHTML(log.id)}', ${pIdx})"
+                          class="group relative w-16 h-16 rounded-lg overflow-hidden border border-slate-300 bg-slate-100 shrink-0 focus:ring-2 focus:ring-vdl-500"
+                          title="Klik untuk memperbesar foto bukti (${escapeHTML(p.name || "Bukti Foto")})"
+                        >
+                          <img src="${p.dataUrl}" alt="Bukti Foto Log" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                          <span class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] font-bold py-0.5 text-center">Foto ${pIdx + 1}</span>
+                        </button>
+                      `
+                      )
+                      .join("")}
+                  </div>`
+                : "";
+
+            return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono font-bold text-slate-900">${formatDateID(log.date)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-vdl-50 text-vdl-800 border border-vdl-200 font-bold text-[11px]">${escapeHTML(log.type)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 font-semibold text-[10.5px]">Periode ${escapeHTML(String(log.maintenancePeriodMonths || eq.maintenancePeriodMonths || 3))} Bln</span>
+                ${
+                  photos.length > 0
+                    ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10.5px] inline-flex items-center gap-1"><i data-lucide="camera" class="w-3 h-3"></i>${photos.length} Bukti Foto</span>`
+                    : ""
+                }
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${getConditionBadge(log.conditionAfter || eq.condition)}
+                <button
+                  type="button"
+                  onclick="deleteMaintenanceLog('${escapeHTML(eq.id)}', '${escapeHTML(log.id)}')"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition inline-flex items-center gap-1"
+                  title="Hapus catatan log ini jika tidak sengaja terklik"
+                >
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </div>
+            <p class="text-slate-700 leading-relaxed">${escapeHTML(log.notes)}</p>
+            ${photosHTML}
+            <div class="text-[11px] text-slate-400 font-medium">
+              Teknisi Pelaksana: <strong class="text-slate-600">${escapeHTML(log.technician || appState.profile.name)}</strong>
+            </div>
+          </div>
+        `;
+          }
+        )
+        .join("");
+    }
+
+    function renderTransferHistoryList(eq) {
+      const transfers = Array.isArray(eq.transferLogs) ? eq.transferLogs : [];
+      document.getElementById("log-tab-transfer-count").textContent = `Riwayat Perpindahan Lokasi (${transfers.length})`;
+      const container = document.getElementById("transfer-history-list");
+
+      if (transfers.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Belum ada riwayat perpindahan lokasi antar cabang untuk alat ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = transfers
+        .map(
+          (tr) => `
+          <div class="bg-white border border-indigo-200/80 rounded-xl p-3.5 text-xs space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono font-bold text-slate-900">${formatDateID(tr.date)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHTML(tr.fromBranchCode)} (${escapeHTML(tr.fromRoom)})</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px]">${escapeHTML(tr.toBranchCode)} (${escapeHTML(tr.toRoom)})</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[10.5px] font-bold text-slate-600">
+                  Barcode: ${escapeHTML(tr.oldBarcode)} ${tr.oldBarcode !== tr.newBarcode ? `→ <strong class="text-indigo-700">${escapeHTML(tr.newBarcode)}</strong>` : "(Tetap)"}
+                </span>
+                <button
+                  type="button"
+                  onclick="deleteTransferLog('${escapeHTML(eq.id)}', '${escapeHTML(tr.id)}')"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition inline-flex items-center gap-1"
+                  title="Hapus catatan riwayat mutasi ini"
+                >
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-600">
+              ${escapeHTML(tr.fromBranchName)} &rarr; <strong class="text-slate-900">${escapeHTML(tr.toBranchName)}</strong>
+            </div>
+            <p class="text-slate-700 leading-relaxed">${escapeHTML(tr.reason)}</p>
+            <div class="text-[11px] text-slate-400 font-medium">
+              Penanggung Jawab: <strong class="text-slate-600">${escapeHTML(tr.pic || appState.profile.name)}</strong>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function saveMaintenanceLog(event) {
+      event.preventDefault();
+      const eqId = document.getElementById("log-eq-id").value;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
+
+      const date = document.getElementById("log-date").value;
+      const type = document.getElementById("log-type").value;
+      const maintenancePeriodMonths = Number(document.getElementById("log-maint-period").value || 3);
+      const conditionAfter = document.getElementById("log-condition").value;
+      const notes = document.getElementById("log-notes").value.trim();
+      const technician = document.getElementById("log-technician").value.trim() || appState.profile.name;
+
+      if (!Array.isArray(eq.maintenanceLogs)) eq.maintenanceLogs = [];
+
+      eq.maintenanceLogs.unshift({
+        id: "log-" + Date.now(),
+        date,
+        type,
+        maintenancePeriodMonths,
+        conditionAfter,
+        notes,
+        technician,
+        photos: pendingLogPhotos.map((p) => ({ name: p.name, dataUrl: p.dataUrl }))
+      });
+
+      pendingLogPhotos = [];
+      eq.maintenancePeriodMonths = maintenancePeriodMonths;
+      eq.condition = conditionAfter;
+      if (!eq.lastMaintenanceDate || date >= eq.lastMaintenanceDate) {
+        eq.lastMaintenanceDate = date;
+      }
+      if (type.toLowerCase().includes("kalibrasi")) {
+        eq.lastCalibrationDate = date;
+        eq.nextCalibrationDate = addMonthsISO(date, 12);
+      }
+
+      saveAppState();
+      renderDashboard();
+      openLogModal(eq.id);
+      showToast(`Log ${type} (Periode ${maintenancePeriodMonths} Bln) berhasil dicatat!`, "success");
+    }
+
+    /**
+     * ============================================================================
+     * UPLOAD, KOMPRESI & LIGHTBOX FOTO BUKTI VERIFIKASI LOG
+     * ============================================================================
+     */
+    function compressImageFile(file, maxDimension = 960, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleLogPhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      const remainingSlots = 3 - pendingLogPhotos.length;
+      if (remainingSlots <= 0) {
+        showToast("Maksimal 3 foto bukti per catatan log.", "warning");
+        event.target.value = "";
+        return;
+      }
+
+      const selectedFiles = files.slice(0, remainingSlots);
+      for (const file of selectedFiles) {
+        if (!file.type.startsWith("image/")) continue;
+        try {
+          const compressedDataUrl = await compressImageFile(file, 960, 0.78);
+          pendingLogPhotos.push({
+            name: file.name || `Bukti_${Date.now()}.jpg`,
+            dataUrl: compressedDataUrl
+          });
+        } catch (err) {
+          showToast(`Gagal memproses foto "${file.name}".`, "error");
+        }
+      }
+
+      event.target.value = "";
+      renderPendingLogPhotosPreview();
+      if (pendingLogPhotos.length > 0) {
+        showToast(`${pendingLogPhotos.length} foto bukti siap dilampirkan ke catatan log.`, "success");
+      }
+    }
+
+    function removePendingLogPhoto(index) {
+      pendingLogPhotos.splice(index, 1);
+      renderPendingLogPhotosPreview();
+    }
+
+    function renderPendingLogPhotosPreview() {
+      const container = document.getElementById("log-photo-preview-list");
+      if (!container) return;
+
+      if (pendingLogPhotos.length === 0) {
+        container.classList.add("hidden");
+        container.innerHTML = "";
+        return;
+      }
+
+      container.classList.remove("hidden");
+      container.innerHTML = pendingLogPhotos
+        .map(
+          (photo, idx) => `
+          <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-300 bg-slate-100 shadow-xs">
+            <img src="${photo.dataUrl}" alt="${escapeHTML(photo.name)}" class="w-full h-full object-cover" />
+            <button
+              type="button"
+              onclick="removePendingLogPhoto(${idx})"
+              class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow"
+              title="Hapus foto ini"
+            >
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+            <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] font-bold px-1 py-0.5 truncate">
+              Bukti #${idx + 1}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+      refreshIcons();
+    }
+
+    function openPhotoLightbox(equipmentId, logId, photoIndex) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq || !Array.isArray(eq.maintenanceLogs)) return;
+      const log = eq.maintenanceLogs.find((l) => l.id === logId);
+      if (!log || !Array.isArray(log.photos) || !log.photos[photoIndex]) return;
+
+      const photo = log.photos[photoIndex];
+      document.getElementById("lightbox-photo-title").textContent = `Bukti Verifikasi #${photoIndex + 1} — ${eq.name} (${eq.barcode})`;
+      document.getElementById("lightbox-photo-subtitle").textContent = `${log.type} • Tanggal ${formatDateID(log.date)} • Teknisi: ${log.technician || appState.profile.name}`;
+      document.getElementById("lightbox-photo-img").src = photo.dataUrl;
+
+      const dlLink = document.getElementById("lightbox-photo-download");
+      dlLink.href = photo.dataUrl;
+      dlLink.download = `Bukti_${eq.barcode}_${log.date}_Foto${photoIndex + 1}.jpg`;
+
+      document.getElementById("photo-lightbox-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById("photo-lightbox-modal").classList.add("hidden");
+      document.getElementById("lightbox-photo-img").src = "";
+    }
+
+    function deleteMaintenanceLog(equipmentId, logId) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq || !Array.isArray(eq.maintenanceLogs)) return;
+
+      const targetLog = eq.maintenanceLogs.find((l) => l.id === logId);
+      if (!targetLog) return;
+
+      openConfirmModal(
+        "Hapus Catatan Log Maintenance?",
+        `Apakah Anda yakin ingin menghapus catatan "${targetLog.type}" tanggal ${formatDateID(targetLog.date)} pada unit "${eq.name}" (${eq.barcode})?`,
+        () => {
+          eq.maintenanceLogs = eq.maintenanceLogs.filter((l) => l.id !== logId);
+          if (eq.maintenanceLogs.length > 0) {
+            eq.lastMaintenanceDate = eq.maintenanceLogs[0].date;
+            if (eq.maintenanceLogs[0].conditionAfter) {
+              eq.condition = eq.maintenanceLogs[0].conditionAfter;
+            }
+          } else {
+            eq.lastMaintenanceDate = "";
+          }
+          saveAppState();
+          renderDashboard();
+          openLogModal(eq.id);
+          showToast(`Catatan log ${targetLog.type} (${formatDateID(targetLog.date)}) berhasil dihapus.`, "info");
+        },
+        { variant: "danger", okLabel: "Ya, Hapus Log" }
+      );
+    }
+
+    function deleteTransferLog(equipmentId, transferId) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq || !Array.isArray(eq.transferLogs)) return;
+
+      const targetTr = eq.transferLogs.find((t) => t.id === transferId);
+      if (!targetTr) return;
+
+      openConfirmModal(
+        "Hapus Catatan Riwayat Mutasi?",
+        `Apakah Anda yakin ingin menghapus riwayat perpindahan tanggal ${formatDateID(targetTr.date)} (${targetTr.fromBranchCode} → ${targetTr.toBranchCode}) pada unit "${eq.name}"?`,
+        () => {
+          eq.transferLogs = eq.transferLogs.filter((t) => t.id !== transferId);
+          saveAppState();
+          renderDashboard();
+          openLogModal(eq.id);
+          switchLogModalTab("transfer");
+          showToast(`Catatan riwayat mutasi tanggal ${formatDateID(targetTr.date)} berhasil dihapus.`, "info");
+        },
+        { variant: "danger", okLabel: "Ya, Hapus Riwayat" }
+      );
+    }
+
+    /**
+     * ============================================================================
+     * MUTASI / PINDAH LOKASI ASET ALAT ANTAR BRANCH
+     * ============================================================================
+     */
+    function openTransferModal(equipmentId) {
+      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (!eq) return;
+
+      const fromBranchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      document.getElementById("tr-eq-id").value = eq.id;
+      document.getElementById("tr-date").value = getTodayISO();
+      document.getElementById("tr-target-room").value = eq.room;
+      document.getElementById("tr-reason").value = "";
+
+      document.getElementById("tr-source-card").innerHTML = `
+        <div class="text-[11px] font-bold text-slate-500">UNIT &amp; LOKASI ASAL SAAT INI:</div>
+        <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHTML(eq.name)} <span class="font-mono text-vdl-700">(${escapeHTML(eq.barcode)})</span></div>
+        <div class="text-xs text-slate-700 mt-0.5">
+          Cabang Asal: <strong>${escapeHTML(fromBranchObj ? fromBranchObj.name : eq.branchCode)} (${escapeHTML(eq.branchCode)})</strong> • Ruangan: <strong>${escapeHTML(eq.room)}</strong>
+        </div>
+      `;
+
+      const targetSelect = document.getElementById("tr-target-branch");
+      targetSelect.innerHTML = appState.branches
+        .map(
+          (b) =>
+            `<option value="${escapeHTML(b.code)}" ${b.code !== eq.branchCode ? "" : ""}>${escapeHTML(b.code)} — ${escapeHTML(b.name)}</option>`
+        )
+        .join("");
+
+      const otherBranch = appState.branches.find((b) => b.code !== eq.branchCode);
+      if (otherBranch) targetSelect.value = otherBranch.code;
+
+      updateTransferBarcodePreview();
+      document.getElementById("transfer-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function openTransferModalFromLog() {
+      const eqId = document.getElementById("log-eq-id").value;
+      closeLogModal();
+      openTransferModal(eqId);
+    }
+
+    function closeTransferModal() {
+      document.getElementById("transfer-modal").classList.add("hidden");
+    }
+
+    function updateTransferBarcodePreview() {
+      const eqId = document.getElementById("tr-eq-id").value;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
+
+      const targetBranch = document.getElementById("tr-target-branch").value;
+      const mode = document.getElementById("tr-barcode-mode").value;
+      const previewEl = document.getElementById("tr-barcode-preview");
+
+      if (mode === "NEW_BRANCH" && targetBranch !== eq.branchCode) {
+        const nextCode = getNextBarcodeForBranch(targetBranch);
+        previewEl.innerHTML = `Kode Barcode Setelah Mutasi: <span class="font-mono text-indigo-800">${escapeHTML(eq.barcode)} &rarr; ${escapeHTML(nextCode)}</span> (Stiker baru cabang ${escapeHTML(targetBranch)})`;
+      } else {
+        previewEl.innerHTML = `Kode Barcode Setelah Mutasi: <span class="font-mono text-indigo-800">${escapeHTML(eq.barcode)}</span> (Tetap menggunakan stiker barcode lama)`;
+      }
+    }
+
+    function executeAssetTransfer(event) {
+      event.preventDefault();
+      const eqId = document.getElementById("tr-eq-id").value;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
+
+      const date = document.getElementById("tr-date").value;
+      const toBranchCode = document.getElementById("tr-target-branch").value;
+      const toRoom = document.getElementById("tr-target-room").value.trim();
+      const mode = document.getElementById("tr-barcode-mode").value;
+      const reason = document.getElementById("tr-reason").value.trim();
+
+      if (toBranchCode === eq.branchCode && toRoom.toLowerCase() === eq.room.toLowerCase()) {
+        showToast("Cabang dan ruangan tujuan masih sama dengan lokasi asal.", "warning");
+        return;
+      }
+
+      const fromBranchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      const toBranchObj = appState.branches.find((b) => b.code === toBranchCode);
+      const oldBarcode = eq.barcode;
+      const newBarcode = mode === "NEW_BRANCH" && toBranchCode !== eq.branchCode ? getNextBarcodeForBranch(toBranchCode) : oldBarcode;
+
+      if (!Array.isArray(eq.transferLogs)) eq.transferLogs = [];
+      eq.transferLogs.unshift({
+        id: "tr-" + Date.now(),
+        date,
+        fromBranchCode: eq.branchCode,
+        fromBranchName: fromBranchObj ? fromBranchObj.name : eq.branchCode,
+        fromRoom: eq.room,
+        toBranchCode,
+        toBranchName: toBranchObj ? toBranchObj.name : toBranchCode,
+        toRoom,
+        oldBarcode,
+        newBarcode,
+        reason,
+        pic: appState.profile.name
+      });
+
+      eq.branchCode = toBranchCode;
+      eq.room = toRoom;
+      eq.barcode = newBarcode;
+
+      saveAppState();
+      closeTransferModal();
+      renderDashboard();
+      showToast(`Mutasi "${eq.name}" ke ${toBranchObj ? toBranchObj.name : toBranchCode} berhasil dicatat!`, "success");
+    }
+
+    /**
+     * ============================================================================
+     * STIKER LABEL THERMAL 203 DPI (4BARCODE 4B-2054L) — PREVIEW, PDF & DIRECT PRINT
+     * ============================================================================
+     */
+    function getActiveThermalDimensions() {
+      const preset = document.getElementById("thermal-size-preset").value;
+      if (preset === "custom") {
+        const w = Math.min(108, Math.max(30, Number(document.getElementById("thermal-custom-w").value || 70)));
+        const h = Math.min(150, Math.max(20, Number(document.getElementById("thermal-custom-h").value || 50)));
+        return { w, h };
+      }
+      return THERMAL_PRESETS[preset] || { w: 70, h: 50 };
+    }
+
+    function handleThermalPresetChange() {
+      const preset = document.getElementById("thermal-size-preset").value;
+      const customBox = document.getElementById("thermal-custom-dims");
+      if (preset === "custom") {
+        customBox.classList.remove("hidden");
+      } else {
+        customBox.classList.add("hidden");
+      }
+      updateStickerPreview();
+    }
+
+    function getFormattedBarcodeForLabel(eq) {
+      const fmt = document.getElementById("thermal-barcode-format").value;
+      if (fmt === "LONG") return toLongBarcode(eq.barcode, eq.branchCode, 1);
+      return toShortBarcode(eq.barcode, eq.branchCode, 1);
+    }
+
+    function buildThermalStickerHTML(eq, wMm = 70, hMm = 50, isPrint = false) {
+      const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      const labelBarcode = getFormattedBarcodeForLabel(eq);
+      const boldMode = document.getElementById("thermal-bold-mode").value;
+      const isExtraHeavy = boldMode === "EXTRA_HEAVY";
+      const barcodeHeight = hMm <= 35 ? 36 : 48;
+      const svg = generateCrispBarcodeSVG(labelBarcode, barcodeHeight);
+
+      const styleAttr = isPrint
+        ? `width:${wMm}mm; height:${hMm}mm; padding:2.2mm 2.8mm; border:1.4pt solid #000000; display:flex; flex-direction:column; justify-content:space-between; font-family:'Inter',Arial,sans-serif; color:#000000; background:#ffffff;`
+        : `width:100%; font-family:'Inter',Arial,sans-serif; color:#000000; background:#ffffff;`;
+
+      return `
+        <div class="${isPrint ? "thermal-print-page" : ""}" style="${styleAttr}">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.8px solid #000000; padding-bottom:3px;">
+            <div>
+              <div style="font-size:10px; font-weight:900; letter-spacing:0.3px; color:#000000;">VITU DIGILAB (VDL)</div>
+              <div style="font-size:8.5px; font-weight:800; color:#000000;">${escapeHTML(branchObj ? branchObj.name : eq.branchCode)} • ATEM</div>
+            </div>
+            <div style="background:#000000; color:#ffffff; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:900; padding:2px 6px; border-radius:4px;">
+              ${escapeHTML(eq.branchCode)}
+            </div>
+          </div>
+
+          <div style="padding-top:3px;">
+            <div style="font-size:${isExtraHeavy ? "12.5px" : "11.5px"}; font-weight:900; line-height:1.15; color:#000000;">
+              ${escapeHTML(eq.name)}
+            </div>
+            <div style="font-size:9.5px; font-weight:800; color:#000000; margin-top:1px;">
+              ${escapeHTML(eq.brand)} — ${escapeHTML(eq.type)}
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:8.5px; font-weight:800; color:#000000; margin-top:2px;">
+              <span>SN: ${escapeHTML(eq.sn || "N/A")}</span>
+              <span>Lok: ${escapeHTML(eq.room)}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:8.5px; font-weight:900; color:#000000; border:1.2px solid #000000; border-radius:4px; padding:1.5px 5px; margin-top:3px;">
+              <span>PM: ${eq.maintenancePeriodMonths || 3} Bln</span>
+              <span>Kal: ${formatDateID(eq.nextCalibrationDate)}</span>
+            </div>
+          </div>
+
+          <div style="padding-top:3px; text-align:center;">
+            ${svg}
+            <div style="font-family:'JetBrains Mono',monospace; font-size:${isExtraHeavy ? "12.5px" : "11.5px"}; font-weight:900; letter-spacing:1.4px; color:#000000; margin-top:1.5px;">
+              ${escapeHTML(labelBarcode)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStickerModal(equipmentId) {
+      activeStickerEqId = equipmentId;
+      updateStickerPreview();
+      document.getElementById("sticker-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeStickerModal() {
+      document.getElementById("sticker-modal").classList.add("hidden");
+    }
+
+    function updateStickerPreview() {
+      const eq = appState.equipments.find((item) => item.id === activeStickerEqId);
+      if (!eq) return;
+      const { w, h } = getActiveThermalDimensions();
+      const previewEl = document.getElementById("sticker-live-preview");
+      const scaleWidth = Math.min(360, Math.max(240, Math.round(w * 4.5)));
+      previewEl.style.width = `${scaleWidth}px`;
+      previewEl.innerHTML = buildThermalStickerHTML(eq, w, h, false);
+    }
+
+    function copyCurrentStickerBarcode() {
+      const eq = appState.equipments.find((item) => item.id === activeStickerEqId);
+      if (!eq) return;
+      const code = getFormattedBarcodeForLabel(eq);
+      const tempInput = document.createElement("input");
+      tempInput.value = code;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+      showToast(`Kode barcode "${code}" berhasil disalin!`, "success");
+    }
+
+    function renderStickerPageOnJsPDF(doc, eq, wMm, hMm) {
+      const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      const labelBarcode = getFormattedBarcodeForLabel(eq);
+      const margin = 2.2;
+      const innerW = wMm - margin * 2;
+
+      doc.setDrawColor(0, 0, 0);
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, wMm, hMm, "F");
+      doc.setLineWidth(0.45);
+      doc.rect(margin, margin, innerW, hMm - margin * 2);
+
+      // Header
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(wMm <= 55 ? 6.5 : 8);
+      doc.text("VITU DIGILAB (VDL)", margin + 1.5, margin + 3.4);
+
+      doc.setFontSize(wMm <= 55 ? 5.2 : 6.3);
+      const branchText = `${branchObj ? branchObj.name : eq.branchCode} • ATEM`;
+      doc.text(branchText.slice(0, 34), margin + 1.5, margin + 6.2);
+
+      // Badge Branch Hitam Pekat
+      const badgeW = 14.5;
+      const badgeH = 4.6;
+      doc.setFillColor(0, 0, 0);
+      doc.rect(wMm - margin - badgeW - 1.2, margin + 1.4, badgeW, badgeH, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("courier", "bold");
+      doc.setFontSize(6.5);
+      doc.text(eq.branchCode, wMm - margin - badgeW / 2 - 1.2, margin + 4.5, { align: "center" });
+
+      // Garis Pemisah Tebal
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.45);
+      doc.line(margin + 1.2, margin + 7.4, wMm - margin - 1.2, margin + 7.4);
+
+      // Nama Alat & Merk/Type
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(wMm <= 55 ? 7 : 8.8);
+      const titleLines = doc.splitTextToSize(eq.name, innerW - 3);
+      doc.text(titleLines.slice(0, 2), margin + 1.5, margin + 11.2);
+
+      const afterTitleY = margin + 11.2 + (Math.min(2, titleLines.length) - 1) * 3.4;
+      doc.setFontSize(wMm <= 55 ? 5.8 : 7.2);
+      doc.text(`${eq.brand} — ${eq.type}`.slice(0, 38), margin + 1.5, afterTitleY + 3.4);
+
+      doc.setFontSize(wMm <= 55 ? 5.2 : 6.4);
+      doc.text(`SN: ${eq.sn || "N/A"} | Lok: ${eq.room}`.slice(0, 42), margin + 1.5, afterTitleY + 6.6);
+
+      // Kotak Info PM & Kalibrasi
+      const boxY = afterTitleY + 7.8;
+      doc.setLineWidth(0.3);
+      doc.rect(margin + 1.5, boxY, innerW - 3, 4.2);
+      doc.setFontSize(wMm <= 55 ? 5.2 : 6.4);
+      doc.text(`PM: ${eq.maintenancePeriodMonths || 3} Bln`, margin + 2.6, boxY + 2.9);
+      doc.text(`Kal: ${formatDateID(eq.nextCalibrationDate)}`, wMm - margin - 2.6, boxY + 2.9, { align: "right" });
+
+      // Vector Code 128 Barcode (203 DPI Integer Dot Snapped)
+      const modules = encodeCode128B(labelBarcode);
+      const dotMm = 0.125; // 1 dot pada 203 DPI = 0.125 mm
+      const preferredModMm = modules.length * 3 * dotMm <= innerW - 6 ? 3 * dotMm : 2 * dotMm;
+      const barcodeDrawW = modules.length * preferredModMm;
+      const startX = (wMm - barcodeDrawW) / 2;
+      const barcodeY = boxY + 5.6;
+      const barcodeH = Math.max(7.5, hMm - barcodeY - margin - 4.8);
+
+      doc.setFillColor(0, 0, 0);
+      let runStart = -1;
+      for (let i = 0; i <= modules.length; i++) {
+        if (i < modules.length && modules[i] === 1) {
+          if (runStart === -1) runStart = i;
+        } else if (runStart !== -1) {
+          const runLen = i - runStart;
+          doc.rect(startX + runStart * preferredModMm, barcodeY, runLen * preferredModMm, barcodeH, "F");
+          runStart = -1;
+        }
+      }
+
+      // Teks Kode Barcode di Bawah Batang
+      doc.setFont("courier", "bold");
+      doc.setFontSize(wMm <= 55 ? 7.5 : 9.2);
+      doc.text(labelBarcode, wMm / 2, hMm - margin - 1.3, { align: "center" });
+    }
+
+    function downloadSingleThermalPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Library jsPDF belum siap.", "error");
+        return;
+      }
+      const eq = appState.equipments.find((item) => item.id === activeStickerEqId);
+      if (!eq) return;
+
+      const { w, h } = getActiveThermalDimensions();
+      const labelBarcode = getFormattedBarcodeForLabel(eq);
+      const fileName = `Label_Thermal_${labelBarcode}_${w}x${h}mm.pdf`;
+
+      openConfirmModal(
+        "Konfirmasi Download PDF Stiker Thermal",
+        `Apakah Anda yakin ingin mendownload file PDF stiker thermal (${w}×${h} mm) untuk unit "${eq.name}" (${labelBarcode})?`,
+        () => {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: w >= h ? "landscape" : "portrait",
+            unit: "mm",
+            format: [w, h]
+          });
+
+          renderStickerPageOnJsPDF(doc, eq, w, h);
+          doc.save(fileName);
+          showToast(`PDF Label Thermal (${w}×${h} mm) berhasil diunduh!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download PDF" }
+      );
+    }
+
+    function triggerDirectThermalPrint(equipmentList) {
+      if (!equipmentList || equipmentList.length === 0) return;
+      const { w, h } = getActiveThermalDimensions();
+
+      document.getElementById("dynamic-thermal-page-style").textContent = `
+        @page {
+          size: ${w}mm ${h}mm;
+          margin: 0mm;
+        }
+      `;
+
+      const printArea = document.getElementById("thermal-print-area");
+      printArea.innerHTML = equipmentList.map((eq) => buildThermalStickerHTML(eq, w, h, true)).join("");
+      printArea.classList.remove("hidden");
+
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 150);
+    }
+
+    function printThermalStickerDirect() {
+      const eq = appState.equipments.find((item) => item.id === activeStickerEqId);
+      if (!eq) return;
+      triggerDirectThermalPrint([eq]);
+    }
+
+    // Batch Sticker Modal
+    function openBatchStickerModal() {
+      const list = getFilteredEquipments();
+      const container = document.getElementById("batch-equipment-checklist");
+      if (list.length === 0) {
+        showToast("Tidak ada unit alat pada filter aktif untuk dicetak batch.", "warning");
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (eq) => `
+          <label class="flex items-center justify-between gap-3 p-3 hover:bg-slate-50 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input
+                type="checkbox"
+                class="batch-eq-checkbox rounded border-slate-300 text-vdl-700"
+                value="${escapeHTML(eq.id)}"
+                checked
+                onchange="updateBatchSelectedCounter()"
+              />
+              <div>
+                <div class="font-bold text-slate-900">${escapeHTML(eq.name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHTML(eq.branchCode)} • ${escapeHTML(eq.room)} • ${escapeHTML(eq.brand)}</div>
+              </div>
+            </div>
+            <span class="font-mono font-extrabold text-xs px-2 py-0.5 rounded bg-slate-900 text-white">${escapeHTML(eq.barcode)}</span>
+          </label>
+        `
+        )
+        .join("");
+
+      updateBatchSelectedCounter();
+      document.getElementById("batch-sticker-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeBatchStickerModal() {
+      document.getElementById("batch-sticker-modal").classList.add("hidden");
+    }
+
+    function toggleAllBatchCheckboxes(checked) {
+      document.querySelectorAll(".batch-eq-checkbox").forEach((cb) => {
+        cb.checked = checked;
+      });
+      updateBatchSelectedCounter();
+    }
+
+    function updateBatchSelectedCounter() {
+      const count = document.querySelectorAll(".batch-eq-checkbox:checked").length;
+      document.getElementById("batch-selected-counter").textContent = `${count} unit dipilih`;
+    }
+
+    function getSelectedBatchEquipments() {
+      const ids = Array.from(document.querySelectorAll(".batch-eq-checkbox:checked")).map((cb) => cb.value);
+      return appState.equipments.filter((eq) => ids.includes(eq.id));
+    }
+
+    function downloadBatchThermalPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Library jsPDF belum siap.", "error");
+        return;
+      }
+      const selectedList = getSelectedBatchEquipments();
+      if (selectedList.length === 0) {
+        showToast("Pilih minimal 1 unit alat terlebih dahulu.", "warning");
+        return;
+      }
+
+      const { w, h } = getActiveThermalDimensions();
+      const fileName = `Batch_Label_Thermal_${selectedBranch}_${selectedList.length}Unit_${w}x${h}mm.pdf`;
+
+      openConfirmModal(
+        "Konfirmasi Download PDF Batch Thermal",
+        `Apakah Anda yakin ingin mendownload file PDF batch berisi ${selectedList.length} halaman stiker thermal ukuran ${w}×${h} mm?`,
+        () => {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: w >= h ? "landscape" : "portrait",
+            unit: "mm",
+            format: [w, h]
+          });
+
+          selectedList.forEach((eq, idx) => {
+            if (idx > 0) {
+              doc.addPage([w, h], w >= h ? "landscape" : "portrait");
+            }
+            renderStickerPageOnJsPDF(doc, eq, w, h);
+          });
+
+          doc.save(fileName);
+          showToast(`PDF Batch Thermal (${selectedList.length} halaman) berhasil diunduh!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download PDF" }
+      );
+    }
+
+    function printBatchThermalStickers() {
+      const selectedList = getSelectedBatchEquipments();
+      if (selectedList.length === 0) {
+        showToast("Pilih minimal 1 unit alat terlebih dahulu.", "warning");
+        return;
+      }
+      triggerDirectThermalPrint(selectedList);
+    }
+
+    /**
+     * ============================================================================
+     * TEMPLATE EXCEL, IMPORT MASSAL & EXPORT EXCEL (DENGAN VERIFIKASI YA/TIDAK)
+     * ============================================================================
+     */
+    function downloadExcelTemplate() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library SheetJS belum siap.", "error");
+        return;
+      }
+
+      openConfirmModal(
+        "Konfirmasi Download Template Excel",
+        "Apakah Anda yakin ingin mendownload file Template_Inventaris_Alkes_Vitu_DigiLab.xlsx untuk input inventaris massal?",
+        () => {
+          const templateRows = [
+            {
+              Kode_Branch: "VDL-NRC",
+              Nama_Alat: "HS Centrifuge 24 X 10ML",
+              Merk: "Biobase",
+              Type_Model: "BKC-TH21",
+              Jumlah_Unit: 1,
+              No_SN: "BB-TH21-250101",
+              Kode_Asset: "AST-VDL-NRC-001",
+              Lokasi_Ruangan: "Ruang Laboratorium",
+              Periode_Maintenance_Bulan: 3,
+              Tanggal_Kalibrasi_Terakhir: getTodayISO(),
+              Kondisi: "Laik Pakai",
+              Catatan_Awal: "Alat baru siap operasional"
+            },
+            {
+              Kode_Branch: "VDL-NRC",
+              Nama_Alat: "Bed Elektrik",
+              Merk: "Standard Medical",
+              Type_Model: "Electric Bed",
+              Jumlah_Unit: 3,
+              No_SN: "",
+              Kode_Asset: "",
+              Lokasi_Ruangan: "Ruang Pemeriksaan",
+              Periode_Maintenance_Bulan: 12,
+              Tanggal_Kalibrasi_Terakhir: "",
+              Kondisi: "Laik Pakai",
+              Catatan_Awal: "Jumlah_Unit = 3 akan otomatis dipecah menjadi 3 unit ber-barcode"
+            }
+          ];
+
+          const guideRows = appState.branches.map((b) => ({
+            Kode_Branch_Valid: b.code,
+            Nama_Branch_Klinik: b.name,
+            Wilayah: b.area,
+            Keterangan_Pengisian:
+              "Gunakan Kode_Branch di kolom A. Jika Jumlah_Unit > 1, sistem otomatis memecah menjadi unit individual ber-barcode."
+          }));
+
+          const wb = XLSX.utils.book_new();
+          const wsInput = XLSX.utils.json_to_sheet(templateRows);
+          const wsGuide = XLSX.utils.json_to_sheet(guideRows);
+          XLSX.utils.book_append_sheet(wb, wsInput, "Input_Inventaris_VDL");
+          XLSX.utils.book_append_sheet(wb, wsGuide, "Daftar_Branch_&_Panduan");
+          XLSX.writeFile(wb, "Template_Inventaris_Alkes_Vitu_DigiLab.xlsx");
+          showToast("Template Excel (.xlsx) berhasil diunduh!", "success");
+        },
+        { variant: "export", okLabel: "Ya, Download Template" }
+      );
+    }
+
+    function openImportModal() {
+      parsedImportRows = [];
+      document.getElementById("excel-file-input").value = "";
+      document.getElementById("import-preview-container").classList.add("hidden");
+      document.getElementById("execute-import-btn").disabled = true;
+      document.getElementById("import-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeImportModal() {
+      document.getElementById("import-modal").classList.add("hidden");
+    }
+
+    function resolveBranchCodeFromExcel(rawBranch) {
+      const val = String(rawBranch || "").trim().toUpperCase();
+      const exact = appState.branches.find((b) => b.code.toUpperCase() === val || b.name.toUpperCase() === val);
+      if (exact) return exact.code;
+      const partial = appState.branches.find((b) => val.includes(b.code.toUpperCase()) || b.name.toUpperCase().includes(val));
+      if (partial) return partial.code;
+      return appState.branches[0].code;
+    }
+
+    function handleExcelFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawJson = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+          parsedImportRows = rawJson
+            .filter((row) => String(row.Nama_Alat || row["Nama Alat"] || "").trim() !== "")
+            .map((row) => {
+              const rawPeriod = Number(row.Periode_Maintenance_Bulan || row.Periode_PM || 3);
+              const validPeriod = [1, 3, 6, 12].includes(rawPeriod) ? rawPeriod : 3;
+              return {
+                branchCode: resolveBranchCodeFromExcel(row.Kode_Branch || row.Branch || row.Cabang),
+                name: String(row.Nama_Alat || row["Nama Alat"] || "").trim(),
+                brand: String(row.Merk || row.Brand || "-").trim(),
+                type: String(row.Type_Model || row.Type || "-").trim(),
+                qty: Math.max(1, parseInt(row.Jumlah_Unit || row["Jumlah Alat"] || 1, 10) || 1),
+                sn: String(row.No_SN || row.SN || "").trim(),
+                assetCode: String(row.Kode_Asset || row["Kode Asset"] || "").trim(),
+                room: String(row.Lokasi_Ruangan || row.Ruangan || "Ruang Pemeriksaan").trim(),
+                period: validPeriod,
+                lastCal: String(row.Tanggal_Kalibrasi_Terakhir || "").trim(),
+                condition: String(row.Kondisi || "Laik Pakai").trim() || "Laik Pakai",
+                notes: String(row.Catatan_Awal || "Import massal via Excel").trim()
+              };
+            });
+
+          renderImportPreviewTable();
+        } catch (err) {
+          showToast("Gagal membaca file Excel. Pastikan format sesuai template.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderImportPreviewTable() {
+      const container = document.getElementById("import-preview-container");
+      const tbody = document.getElementById("import-preview-tbody");
+      const summary = document.getElementById("import-preview-summary");
+      const btn = document.getElementById("execute-import-btn");
+
+      if (parsedImportRows.length === 0) {
+        container.classList.add("hidden");
+        btn.disabled = true;
+        showToast("Tidak ada baris alat yang terbaca di file tersebut.", "warning");
+        return;
+      }
+
+      const totalExpanded = parsedImportRows.reduce((sum, r) => sum + r.qty, 0);
+      summary.textContent = `Terbaca ${parsedImportRows.length} baris (${totalExpanded} unit individual siap dibuat)`;
+
+      tbody.innerHTML = parsedImportRows
+        .map(
+          (r, idx) => `
+          <tr>
+            <td class="p-2">
+              <select onchange="parsedImportRows[${idx}].branchCode = this.value" class="px-2 py-1 rounded border border-slate-300 font-bold">
+                ${appState.branches
+                  .map(
+                    (b) =>
+                      `<option value="${escapeHTML(b.code)}" ${b.code === r.branchCode ? "selected" : ""}>${escapeHTML(b.code)}</option>`
+                  )
+                  .join("")}
+              </select>
+            </td>
+            <td class="p-2 font-bold text-slate-900">${escapeHTML(r.name)}</td>
+            <td class="p-2">${escapeHTML(r.brand)} / ${escapeHTML(r.type)}</td>
+            <td class="p-2 font-mono font-bold text-vdl-700">${r.qty} unit</td>
+            <td class="p-2 font-semibold">${r.period} Bln</td>
+            <td class="p-2">${escapeHTML(r.room)}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      container.classList.remove("hidden");
+      btn.disabled = false;
+    }
+
+    function executeExcelImport() {
+      if (parsedImportRows.length === 0) return;
+      const mode = document.getElementById("import-merge-mode").value;
+      if (mode === "REPLACE") {
+        appState.equipments = [];
+      }
+
+      const today = getTodayISO();
+      let createdCount = 0;
+
+      parsedImportRows.forEach((row) => {
+        for (let i = 1; i <= row.qty; i++) {
+          const unitSuffix = row.qty > 1 ? ` (Unit ${i})` : "";
+          const barcode = getNextBarcodeForBranch(row.branchCode);
+          const calDate = row.lastCal || today;
+          appState.equipments.push({
+            id: `eq-imp-${Date.now()}-${createdCount}`,
+            branchCode: row.branchCode,
+            barcode,
+            name: `${row.name}${unitSuffix}`,
+            brand: row.brand,
+            type: row.type,
+            sn: row.qty === 1 ? row.sn : "",
+            assetCode: row.qty === 1 ? row.assetCode : "",
+            room: row.room,
+            condition: row.condition,
+            maintenancePeriodMonths: row.period,
+            lastMaintenanceDate: today,
+            lastCalibrationDate: calDate,
+            nextCalibrationDate: addMonthsISO(calDate, 12),
+            maintenanceLogs: [
+              {
+                id: `log-imp-${Date.now()}-${createdCount}`,
+                date: today,
+                type: "Inspeksi & Uji Fungsi",
+                maintenancePeriodMonths: row.period,
+                conditionAfter: row.condition,
+                notes: row.notes,
+                technician: appState.profile.name
+              }
+            ],
+            transferLogs: []
+          });
+          createdCount++;
+        }
+      });
+
+      saveAppState();
+      closeImportModal();
+      renderDashboard();
+      showToast(`Berhasil mengimpor ${createdCount} unit alat kesehatan ke database!`, "success");
+    }
+
+    function exportCurrentToExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library SheetJS belum siap.", "error");
+        return;
+      }
+
+      const filtered = getFilteredEquipments();
+      if (filtered.length === 0) {
+        showToast("Tidak ada data inventaris untuk di-export.", "warning");
+        return;
+      }
+
+      const fileName = `Inventaris_Alkes_Vitu_DigiLab_${selectedBranch}_${getTodayISO()}.xlsx`;
+
+      openConfirmModal(
+        "Konfirmasi Export Inventaris (Excel)",
+        `Apakah Anda yakin ingin mendownload data inventaris (${filtered.length} unit alat kesehatan pada tampilan aktif) ke file Excel (${fileName})?`,
+        () => {
+          const rows = filtered.map((eq, idx) => {
+            const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+            const calStatus = getCalibrationStatus(eq.nextCalibrationDate);
+            const maintStatus = getMaintenanceStatus(eq);
+            return {
+              No: idx + 1,
+              Kode_Barcode: eq.barcode,
+              Kode_Branch: eq.branchCode,
+              Nama_Branch: branchObj ? branchObj.name : eq.branchCode,
+              Nama_Alat: eq.name,
+              Merk: eq.brand,
+              Type_Model: eq.type,
+              No_SN: eq.sn || "Tidak Ada / N/A",
+              Kode_Asset: eq.assetCode || "Belum Ada / N/A",
+              Lokasi_Ruangan: eq.room,
+              Kondisi: eq.condition || "Laik Pakai",
+              Periode_PM_Bulan: maintStatus.periodMonths,
+              Maintenance_Terakhir: maintStatus.lastMaintISO || "-",
+              Status_Maintenance: maintStatus.label,
+              Kalibrasi_Terakhir: eq.lastCalibrationDate || "-",
+              Jatuh_Tempo_Kalibrasi: eq.nextCalibrationDate || "-",
+              Status_Kalibrasi: calStatus.label
+            };
+          });
+
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Inventaris_Alkes_VDL");
+          XLSX.writeFile(wb, fileName);
+          showToast(`Export Inventaris (${rows.length} unit) berhasil!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download Excel" }
+      );
+    }
+
+    function exportSingleEquipmentLogToExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library SheetJS belum siap.", "error");
+        return;
+      }
+      const eqId = document.getElementById("log-eq-id").value;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
+
+      const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+      const logs = Array.isArray(eq.maintenanceLogs) ? eq.maintenanceLogs : [];
+      const transfers = Array.isArray(eq.transferLogs) ? eq.transferLogs : [];
+
+      const logRows =
+        logs.length > 0
+          ? logs.map((l, idx) => ({
+              No: idx + 1,
+              Tanggal_Tindakan: l.date,
+              Jenis_Tindakan: l.type,
+              Periode_Maintenance_Bulan: l.maintenancePeriodMonths || eq.maintenancePeriodMonths || 3,
+              Kondisi_Setelah: l.conditionAfter || eq.condition,
+              Uraian_Tindakan: l.notes,
+              Bukti_Foto_Verifikasi: Array.isArray(l.photos) && l.photos.length > 0 ? `Ada (${l.photos.length} Foto)` : "Tidak Ada",
+              Teknisi_ATEM: l.technician || appState.profile.name
+            }))
+          : [{ Info: "Belum ada catatan log maintenance" }];
+
+      const transferRows =
+        transfers.length > 0
+          ? transfers.map((t, idx) => ({
+              No: idx + 1,
+              Tanggal_Mutasi: t.date,
+              Branch_Asal: `${t.fromBranchCode} (${t.fromBranchName})`,
+              Ruangan_Asal: t.fromRoom,
+              Branch_Tujuan: `${t.toBranchCode} (${t.toBranchName})`,
+              Ruangan_Tujuan: t.toRoom,
+              Barcode_Lama: t.oldBarcode,
+              Barcode_Baru: t.newBarcode,
+              Alasan_Mutasi: t.reason,
+              PIC: t.pic
+            }))
+          : [{ Info: "Belum ada riwayat perpindahan lokasi" }];
+
+      const infoRows = [
+        {
+          Kode_Barcode: eq.barcode,
+          Branch: `${eq.branchCode} — ${branchObj ? branchObj.name : eq.branchCode}`,
+          Nama_Alat: eq.name,
+          Merk: eq.brand,
+          Type_Model: eq.type,
+          No_SN: eq.sn || "Tidak Ada / N/A",
+          Kode_Asset: eq.assetCode || "Belum Ada / N/A",
+          Ruangan: eq.room,
+          Periode_PM_Bulan: eq.maintenancePeriodMonths || 3,
+          Kondisi_Terkini: eq.condition || "Laik Pakai"
+        }
+      ];
+
+      const fileName = `Log_Alkes_${eq.barcode}_${getTodayISO()}.xlsx`;
+
+      openConfirmModal(
+        "Konfirmasi Export Log Alat (Excel)",
+        `Apakah Anda yakin ingin mendownload riwayat log khusus untuk unit "${eq.name}" (${eq.barcode}) ke file Excel (${fileName})?`,
+        () => {
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Riwayat_Log_Alat");
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(transferRows), "Riwayat_Perpindahan");
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(infoRows), "Identitas_Unit_Alkes");
+          XLSX.writeFile(wb, fileName);
+          showToast(`Export log khusus ${eq.barcode} berhasil diunduh!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download Excel" }
+      );
+    }
+
+    function exportAllLogsToExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library SheetJS belum siap.", "error");
+        return;
+      }
+
+      const rows = [];
+      appState.equipments.forEach((eq) => {
+        const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+        (eq.maintenanceLogs || []).forEach((l) => {
+          rows.push({
+            Kode_Barcode: eq.barcode,
+            Kode_Branch: eq.branchCode,
+            Nama_Branch: branchObj ? branchObj.name : eq.branchCode,
+            Nama_Alat: eq.name,
+            Merk_Type: `${eq.brand} ${eq.type}`,
+            Tanggal_Tindakan: l.date,
+            Jenis_Tindakan: l.type,
+            Periode_Maintenance_Bulan: l.maintenancePeriodMonths || eq.maintenancePeriodMonths || 3,
+            Kondisi_Setelah: l.conditionAfter || eq.condition,
+            Uraian_Tindakan: l.notes,
+            Bukti_Foto_Verifikasi: Array.isArray(l.photos) && l.photos.length > 0 ? `Ada (${l.photos.length} Foto)` : "Tidak Ada",
+            Teknisi_ATEM: l.technician || appState.profile.name
+          });
+        });
+      });
+
+      if (rows.length === 0) {
+        showToast("Belum ada catatan log maintenance untuk di-export.", "warning");
+        return;
+      }
+
+      rows.sort((a, b) => (b.Tanggal_Tindakan || "").localeCompare(a.Tanggal_Tindakan || ""));
+
+      openConfirmModal(
+        "Konfirmasi Export Semua Log Maintenance (Excel)",
+        `Apakah Anda yakin ingin mendownload seluruh riwayat log maintenance (${rows.length} catatan log dari semua alat) ke file Excel?`,
+        () => {
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Semua_Log_Maintenance_VDL");
+          XLSX.writeFile(wb, `Semua_Log_Maintenance_Vitu_DigiLab_${getTodayISO()}.xlsx`);
+          showToast(`Export ${rows.length} catatan log maintenance berhasil!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download Excel" }
+      );
+    }
+
+    function exportAllTransfersToExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library SheetJS belum siap.", "error");
+        return;
+      }
+
+      const rows = [];
+      appState.equipments.forEach((eq) => {
+        (eq.transferLogs || []).forEach((t) => {
+          rows.push({
+            Tanggal_Mutasi: t.date,
+            Nama_Alat: eq.name,
+            Merk_Type: `${eq.brand} ${eq.type}`,
+            Branch_Asal: `${t.fromBranchCode} — ${t.fromBranchName}`,
+            Ruangan_Asal: t.fromRoom,
+            Branch_Tujuan: `${t.toBranchCode} — ${t.toBranchName}`,
+            Ruangan_Tujuan: t.toRoom,
+            Barcode_Lama: t.oldBarcode,
+            Barcode_Baru: t.newBarcode,
+            Alasan_Mutasi: t.reason,
+            Penanggung_Jawab: t.pic
+          });
+        });
+      });
+
+      if (rows.length === 0) {
+        showToast("Belum ada riwayat perpindahan lokasi aset untuk di-export.", "warning");
+        return;
+      }
+
+      rows.sort((a, b) => (b.Tanggal_Mutasi || "").localeCompare(a.Tanggal_Mutasi || ""));
+
+      openConfirmModal(
+        "Konfirmasi Export Riwayat Mutasi (Excel)",
+        `Apakah Anda yakin ingin mendownload seluruh riwayat perpindahan lokasi aset (${rows.length} mutasi) ke file Excel?`,
+        () => {
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Riwayat_Mutasi_Aset_VDL");
+          XLSX.writeFile(wb, `Riwayat_Mutasi_Aset_Vitu_DigiLab_${getTodayISO()}.xlsx`);
+          showToast(`Export ${rows.length} riwayat perpindahan aset berhasil!`, "success");
+        },
+        { variant: "export", okLabel: "Ya, Download Excel" }
+      );
+    }
+
+    /**
+     * ============================================================================
+     * PROFIL ATEM, KELOLA BRANCH & CUSTOM CONFIRMATION MODAL
+     * ============================================================================
+     */
+    function openProfileModal() {
+      document.getElementById("prof-name").value = appState.profile.name || "";
+      document.getElementById("prof-str").value = appState.profile.str || "";
+      document.getElementById("prof-role").value = appState.profile.role || "";
+      document.getElementById("profile-modal").classList.remove("hidden");
+    }
+
+    function closeProfileModal() {
+      document.getElementById("profile-modal").classList.add("hidden");
+    }
+
+    function saveProfileForm(event) {
+      event.preventDefault();
+      appState.profile.name = document.getElementById("prof-name").value.trim();
+      appState.profile.str = document.getElementById("prof-str").value.trim();
+      appState.profile.role = document.getElementById("prof-role").value.trim();
+      saveAppState();
+      closeProfileModal();
+      renderDashboard();
+      showToast("Profil ATEM berhasil diperbarui.", "success");
+    }
+
+    function openBranchModal() {
+      renderBranchManageList();
+      document.getElementById("branch-modal").classList.remove("hidden");
+    }
+
+    function closeBranchModal() {
+      document.getElementById("branch-modal").classList.add("hidden");
+    }
+
+    function renderBranchManageList() {
+      const container = document.getElementById("branch-manage-list");
+      container.innerHTML = appState.branches
+        .map((b) => {
+          const count = appState.equipments.filter((e) => e.branchCode === b.code).length;
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white">
+              <div>
+                <span class="font-mono font-extrabold text-vdl-700">${escapeHTML(b.code)}</span>
+                <span class="font-bold text-slate-900 ml-2">${escapeHTML(b.name)}</span>
+                <span class="text-[11px] text-slate-500 ml-1.5">(${count} unit)</span>
+              </div>
+              ${
+                count === 0 && appState.branches.length > 1
+                  ? `<button type="button" onclick="deleteBranch('${escapeHTML(b.code)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>`
+                  : `<span class="text-[10.5px] text-slate-400 font-semibold">Aktif</span>`
+              }
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function addNewBranch(event) {
+      event.preventDefault();
+      const code = document.getElementById("new-branch-code").value.trim().toUpperCase();
+      const name = document.getElementById("new-branch-name").value.trim();
+      if (appState.branches.some((b) => b.code === code)) {
+        showToast(`Kode branch "${code}" sudah terdaftar.`, "warning");
+        return;
+      }
+      appState.branches.push({ code, name, area: name });
+      document.getElementById("new-branch-code").value = "";
+      document.getElementById("new-branch-name").value = "";
+      saveAppState();
+      renderBranchManageList();
+      renderDashboard();
+      showToast(`Branch baru "${name}" (${code}) berhasil ditambahkan.`, "success");
+    }
+
+    function deleteBranch(code) {
+      appState.branches = appState.branches.filter((b) => b.code !== code);
+      if (selectedBranch === code) selectedBranch = "ALL";
+      saveAppState();
+      renderBranchManageList();
+      renderDashboard();
+      showToast(`Branch ${code} dihapus.`, "info");
+    }
+
+    function openConfirmModal(title, message, onConfirm, options = {}) {
+      document.getElementById("confirm-modal-title").textContent = title;
+      document.getElementById("confirm-modal-message").textContent = message;
+      confirmModalCallback = onConfirm;
+
+      const variant = options.variant || "danger";
+      const okLabel = options.okLabel || "Ya, Lanjutkan";
+      const requireCheck = options.requireCheck === true;
+
+      const iconWrap = document.getElementById("confirm-modal-icon-wrap");
+      const iconEl = document.getElementById("confirm-modal-icon");
+      const okBtn = document.getElementById("confirm-modal-ok-btn");
+      const guardWrap = document.getElementById("confirm-modal-guard-wrap");
+      const guardCheck = document.getElementById("confirm-modal-guard-check");
+      const guardLabel = document.getElementById("confirm-modal-guard-label");
+
+      if (variant === "export") {
+        iconWrap.className = "w-10 h-10 rounded-2xl bg-vdl-100 text-vdl-700 flex items-center justify-center shrink-0";
+        iconEl.setAttribute("data-lucide", "file-down");
+        okBtn.className =
+          "px-4 py-2 rounded-xl text-xs font-bold bg-vdl-700 hover:bg-vdl-800 disabled:opacity-40 disabled:cursor-not-allowed text-white transition";
+      } else {
+        iconWrap.className = "w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0";
+        iconEl.setAttribute("data-lucide", "alert-triangle");
+        okBtn.className =
+          "px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition";
+      }
+
+      okBtn.textContent = okLabel;
+
+      if (requireCheck) {
+        guardWrap.classList.remove("hidden");
+        guardCheck.checked = false;
+        guardLabel.textContent = options.checkLabel || "Saya yakin ingin melanjutkan tindakan ini.";
+        okBtn.disabled = true;
+      } else {
+        guardWrap.classList.add("hidden");
+        guardCheck.checked = false;
+        okBtn.disabled = false;
+      }
+
+      okBtn.onclick = function () {
+        if (okBtn.disabled) return;
+        const cb = confirmModalCallback;
+        closeConfirmModal();
+        if (typeof cb === "function") cb();
+      };
+
+      document.getElementById("confirm-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function toggleConfirmModalGuard() {
+      const guardCheck = document.getElementById("confirm-modal-guard-check");
+      const okBtn = document.getElementById("confirm-modal-ok-btn");
+      if (guardCheck && okBtn) {
+        okBtn.disabled = !guardCheck.checked;
+      }
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      confirmModalCallback = null;
+    }
+
+    function confirmResetDefault() {
+      openConfirmModal(
+        "Verifikasi Reset Data ke Default Aktual",
+        "PERINGATAN: Seluruh perubahan inventaris, catatan log maintenance, dan riwayat mutasi lokal Anda akan dihapus dan diganti kembali dengan 19 unit alat kesehatan default pada VDL Jakarta Fatmawati (VDL-FTM).",
+        () => {
+          appState = createDefaultState();
+          selectedBranch = "ALL";
+          saveAppState();
+          renderDashboard();
+          showToast("Data berhasil di-reset ke 19 unit aktual VDL Jakarta Fatmawati.", "success");
+        },
+        {
+          variant: "danger",
+          okLabel: "Ya, Reset Data Default",
+          requireCheck: true,
+          checkLabel: "Saya mengerti dan yakin ingin mereset seluruh data lokal ke 19 data default VDL-FTM."
+        }
+      );
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colorMap = {
+        success: "bg-emerald-900 text-white border-emerald-700",
+        error: "bg-rose-900 text-white border-rose-700",
+        warning: "bg-amber-900 text-white border-amber-700",
+        info: "bg-slate-900 text-white border-slate-700"
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-center justify-between gap-3 animate-modal ${
+        colorMap[type] || colorMap.info
+      }`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3600);
+    }
+
+    // Tutup modal dengan tombol Escape
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        closePhotoLightbox();
+        closeNormalizeBarcodeModal();
+        closeConfirmModal();
+        closeEquipmentModal();
+        closeLogModal();
+        closeTransferModal();
+        closeStickerModal();
+        closeBatchStickerModal();
+        closeImportModal();
+        closeProfileModal();
+        closeBranchModal();
+      }
+    });
+
+    // Inisialisasi Aplikasi
+    window.addEventListener("DOMContentLoaded", function () {
+      loadAppState();
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>
