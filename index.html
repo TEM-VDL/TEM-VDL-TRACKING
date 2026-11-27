@@ -72,6 +72,12 @@
     }
 
     @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
       body > *:not(#thermal-print-area) {
         display: none !important;
       }
@@ -79,7 +85,7 @@
       #thermal-print-area {
         display: block !important;
         position: static !important;
-        width: 100% !important;
+        width: auto !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
@@ -171,48 +177,6 @@
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Masuk ke Sistem VDL-ATEM</span>
         </button>
-
-        <!-- Panduan & Shortcut Akun Bawaan -->
-        <div class="pt-3 border-t border-slate-200 space-y-2">
-          <div class="text-[11px] font-bold text-slate-500">Akun Bawaan (Bisa diubah di menu Kelola Akun oleh Admin):</div>
-          <div class="grid grid-cols-1 gap-1.5 text-[11px]">
-            <button
-              type="button"
-              onclick="quickFillLogin('admin', 'atem2026')"
-              class="flex items-center justify-between p-2.5 rounded-xl bg-vdl-50 hover:bg-vdl-100 border border-vdl-200 text-left transition"
-            >
-              <div>
-                <div class="font-extrabold text-vdl-950">Admin Utama ATEM (Full Akses &amp; Mutasi)</div>
-                <div class="text-vdl-700 font-mono text-[10.5px]">User: admin • Pass: atem2026</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-md bg-vdl-700 text-white font-bold text-[10px]">Isi Cepat</span>
-            </button>
-
-            <button
-              type="button"
-              onclick="quickFillLogin('staff-ftm', 'vdl123')"
-              class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition"
-            >
-              <div>
-                <div class="font-extrabold text-slate-800">Operator Cabang VDL-FTM (Terbatas)</div>
-                <div class="text-slate-600 font-mono text-[10.5px]">User: staff-ftm • Pass: vdl123</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-md bg-slate-700 text-white font-bold text-[10px]">Isi Cepat</span>
-            </button>
-
-            <button
-              type="button"
-              onclick="quickFillLogin('staff-vdl', 'vdl123')"
-              class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition"
-            >
-              <div>
-                <div class="font-extrabold text-slate-800">Operator Lintas Cabang (Terbatas)</div>
-                <div class="text-slate-600 font-mono text-[10.5px]">User: staff-vdl • Pass: vdl123</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-md bg-slate-700 text-white font-bold text-[10px]">Isi Cepat</span>
-            </button>
-          </div>
-        </div>
       </form>
     </div>
   </section>
@@ -1032,8 +996,8 @@
         </div>
 
         <!-- Pratinjau Stiker Solid Hitam Putih -->
-        <div class="bg-slate-200/80 rounded-2xl p-6 flex flex-col items-center justify-center border border-slate-300">
-          <div id="sticker-preview-box" class="bg-white shadow-lg border-2 border-black text-black"></div>
+        <div class="bg-slate-200/80 rounded-2xl p-6 flex flex-col items-center justify-center border border-slate-300 overflow-auto">
+          <div id="sticker-preview-box" class="bg-white shadow-lg text-black overflow-hidden"></div>
           <span class="mt-2.5 text-[11px] font-bold text-slate-600" id="sticker-dim-caption">Pratinjau 70 &times; 50 mm • Pure Black #000000</span>
         </div>
 
@@ -1463,24 +1427,42 @@
             placeholder='{"apiKey": "AIzaSy...", "authDomain": "vdl-atem.firebaseapp.com", "projectId": "vdl-atem", "storageBucket": "vdl-atem.appspot.com", "messagingSenderId": "...", "appId": "..."}'
             class="w-full p-3 rounded-xl border border-slate-300 font-mono text-[11px] focus:ring-2 focus:ring-vdl-500 focus:outline-none"
           ></textarea>
-          <p class="text-[11px] text-slate-500">
-            Catatan: Di Firebase Console, aktifkan <strong>Authentication (Anonymous)</strong> dan <strong>Cloud Firestore</strong>.
-          </p>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+            <div>
+              <strong>Panduan Aktivasi Cloud:</strong> Di Firebase Console, aktifkan <strong>Authentication &rarr; Anonymous</strong>, lalu pada tab <strong>Firestore Database &rarr; Rules</strong> gunakan aturan berikut agar status berubah menjadi <em>Cloud Live</em>:
+            </div>
+            <pre class="p-2 rounded-lg bg-slate-900 text-sky-200 font-mono text-[10px] overflow-x-auto">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/public/data/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</pre>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
           <button
             type="button"
             onclick="clearCustomFirebaseConfig()"
-            class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"
+            class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition"
           >
-            Putuskan Koneksi Custom
+            Putuskan Custom
           </button>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-bold">
+            <button
+              type="button"
+              onclick="closeCloudConfigModal()"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition"
+            >
               Tutup
             </button>
-            <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-2 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold">
+            <button
+              type="button"
+              onclick="saveCustomFirebaseConfig()"
+              class="px-4 py-2 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold shadow-xs transition"
+            >
               Simpan &amp; Hubungkan Cloud
             </button>
           </div>
@@ -1986,7 +1968,7 @@
       return modules;
     }
 
-    function renderBarcodeSVG(codeText, barHeightPx = 42, quietModules = 10) {
+    function renderBarcodeSVG(codeText, barHeightPx = 42, quietModules = 10, fillContainer = true) {
       const modules = encodeCode128(codeText);
       const totalModules = modules.length + quietModules * 2;
       let rects = "";
@@ -2001,234 +1983,133 @@
           i++;
         }
       }
-      return `<svg class="barcode-crisp w-full h-auto block" viewBox="0 0 ${totalModules} ${barHeightPx}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${totalModules}" height="${barHeightPx}" fill="#ffffff" />${rects}</svg>`;
+      const sizeStyle = fillContainer
+        ? "display:block;width:100%;height:100%;"
+        : "display:block;width:100%;height:auto;";
+      return `<svg class="barcode-crisp" style="${sizeStyle}" viewBox="0 0 ${totalModules} ${barHeightPx}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${totalModules}" height="${barHeightPx}" fill="#ffffff" />${rects}</svg>`;
     }
 
     function extractBranchShortPrefix(branchCode) {
       const clean = String(branchCode || "VDL").trim().toUpperCase();
-      const parts = clean.split("-");
-      if (parts.length >= 2 && parts[0] === "VDL" && parts[1]) {
-        return parts[1].slice(0, 4);
+      if (clean.startsWith("VDL-")) {
+        return clean.slice(4).replace(/[^A-Z0-9]/g, "").slice(0, 4) || "VDL";
       }
       return clean.replace(/[^A-Z0-9]/g, "").slice(0, 4) || "VDL";
     }
 
-    function extractNumberSuffix(code) {
+    function extractNumericPart(code) {
       const match = String(code || "").match(/(\d+)\s*$/);
-      return match ? String(parseInt(match[1], 10)).padStart(3, "0") : null;
+      if (match) {
+        return String(parseInt(match[1], 10)).padStart(3, "0");
+      }
+      return "001";
     }
 
     function toShortBarcode(code, branchCode) {
       const prefix = extractBranchShortPrefix(branchCode);
-      const num = extractNumberSuffix(code) || "001";
+      const num = extractNumericPart(code);
       return `${prefix}-${num}`;
     }
 
     function toLongBarcode(code, branchCode) {
-      const bCode = String(branchCode || "VDL-FTM").trim().toUpperCase();
-      const num = extractNumberSuffix(code) || "001";
-      return `${bCode}-ALK-${num}`;
+      const prefix = extractBranchShortPrefix(branchCode);
+      const num = extractNumericPart(code);
+      return `VDL-${prefix}-ALK-${num}`;
     }
 
     function getNextBarcodeForBranch(branchCode) {
       const prefix = extractBranchShortPrefix(branchCode);
       let maxNum = 0;
       (appState?.equipments || []).forEach((eq) => {
-        if (eq.branchCode === branchCode) {
-          const n = parseInt(extractNumberSuffix(eq.barcode) || "0", 10);
-          if (n > maxNum) maxNum = n;
+        if (eq.branchCode === branchCode || String(eq.barcode || "").toUpperCase().startsWith(prefix + "-")) {
+          const n = parseInt(extractNumericPart(eq.barcode), 10);
+          if (!isNaN(n) && n > maxNum) maxNum = n;
         }
       });
       return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
     }
 
-    function openNormalizeBarcodeModal() {
-      if (!requireAdminAction()) return;
-      updateNormalizePreview();
-      document.getElementById("normalize-barcode-modal").classList.remove("hidden");
-      refreshIcons();
+    // ==================== 3. DATA DEFAULT VITU DIGILAB & PENYIMPANAN STATE ====================
+    function createDefaultBranches() {
+      return [
+        { code: "VDL-FTM", name: "VDL Jakarta Fatmawati" },
+        { code: "VDL-NRC", name: "VDL NRC Bogor" },
+        { code: "VDL-SNT", name: "VDL Jakarta Sunter" },
+        { code: "VDL-SBY", name: "VDL Surabaya" },
+        { code: "VDL-NSD", name: "VDL Nusa Dua" }
+      ];
     }
 
-    function closeNormalizeBarcodeModal() {
-      document.getElementById("normalize-barcode-modal").classList.add("hidden");
-    }
-
-    function computeNormalizedBarcodes(mode) {
-      const counters = {};
-      return (appState.equipments || []).map((eq) => {
-        const bCode = eq.branchCode || "VDL-FTM";
-        counters[bCode] = (counters[bCode] || 0) + 1;
-        const seqNum = String(counters[bCode]).padStart(3, "0");
-        const prefix = extractBranchShortPrefix(bCode);
-
-        let newCode = eq.barcode;
-        if (mode === "SHORT_KEEP_NUM") {
-          newCode = toShortBarcode(eq.barcode, bCode);
-        } else if (mode === "SHORT_REINDEX") {
-          newCode = `${prefix}-${seqNum}`;
-        } else if (mode === "LONG_KEEP_NUM") {
-          newCode = toLongBarcode(eq.barcode, bCode);
-        }
-
-        return {
-          eqId: eq.id,
-          name: eq.name,
-          branchCode: bCode,
-          oldCode: eq.barcode,
-          newCode,
-          changed: eq.barcode !== newCode
-        };
-      });
-    }
-
-    function updateNormalizePreview() {
-      const mode = document.getElementById("normalize-mode-select").value;
-      const plan = computeNormalizedBarcodes(mode);
-      const changedCount = plan.filter((p) => p.changed).length;
-
-      const infoEl = document.getElementById("normalize-summary-info");
-      if (changedCount === 0) {
-        infoEl.innerHTML = `<span class="text-emerald-700 font-bold">Seluruh ${plan.length} unit alat sudah menggunakan format ini.</span> Anda dapat memilih opsi "Urutkan Ulang 001, 002..." jika nomor urut lompat.`;
-      } else {
-        infoEl.innerHTML = `<span class="text-vdl-800 font-bold">${changedCount} dari ${plan.length} unit</span> akan diperbarui kodenya saat Anda klik Terapkan.`;
-      }
-
-      const applyBtn = document.getElementById("apply-normalize-btn");
-      applyBtn.disabled = changedCount === 0;
-      applyBtn.classList.toggle("opacity-40", changedCount === 0);
-
-      const tbody = document.getElementById("normalize-preview-tbody");
-      tbody.innerHTML = plan
-        .map(
-          (item) => `
-          <tr class="${item.changed ? "bg-sky-50/50" : ""}">
-            <td class="p-2.5">
-              <div class="font-bold text-slate-900">${escapeHTML(item.name)}</div>
-              <div class="text-[10px] text-slate-500">${escapeHTML(item.branchCode)}</div>
-            </td>
-            <td class="p-2.5 font-mono font-semibold text-slate-600">${escapeHTML(item.oldCode)}</td>
-            <td class="p-2.5 font-mono font-extrabold text-vdl-800">${escapeHTML(item.newCode)}</td>
-            <td class="p-2.5">
-              ${
-                item.changed
-                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Akan Diubah</span>`
-                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Sudah Sesuai</span>`
-              }
-            </td>
-          </tr>
-        `
-        )
-        .join("");
-    }
-
-    function applyNormalizeBarcodes() {
-      if (!requireAdminAction()) return;
-      const mode = document.getElementById("normalize-mode-select").value;
-      const plan = computeNormalizedBarcodes(mode);
-      let updated = 0;
-
-      plan.forEach((item) => {
-        if (item.changed) {
-          const eq = appState.equipments.find((e) => e.id === item.eqId);
-          if (eq) {
-            eq.barcode = item.newCode;
-            updated++;
-          }
-        }
-      });
-
-      saveAppState();
-      closeNormalizeBarcodeModal();
-      renderDashboard();
-      showToast(`${updated} kode barcode unit berhasil dinormalisasi!`, "success");
-    }
-
-    function convertAllToShortBarcodes() {
-      if (!requireAdminAction()) return;
-      openNormalizeBarcodeModal();
-    }
-
-    // ==================== 3. DEFAULT DATA (5 BRANCH VDL + 19 UNIT ACTUAL VDL-FTM) ====================
-    function createDefaultState() {
-      const branches = [
-        { code: "VDL-FTM", name: "VDL Jakarta Fatmawati", city: "Jakarta Selatan" },
-        { code: "VDL-NRC", name: "VDL NRC Bogor", city: "Bogor" },
-        { code: "VDL-SNT", name: "VDL Jakarta Sunter", city: "Jakarta Utara" },
-        { code: "VDL-SBY", name: "VDL Surabaya", city: "Surabaya" },
-        { code: "VDL-NSD", name: "VDL Nusa Dua", city: "Badung, Bali" }
+    function createDefaultEquipments() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const rawUnits = [
+        { room: "Ruang Laboratorium", name: "HS Centrifuge 24 x 10ML", brand: "Biobase", type: "BKC-TH21", sn: "", asset: "" },
+        { room: "Ruang Radiologi", name: "FDR Nano X-Ray Digital Radiography", brand: "Fujifilm", type: "FDR Nano", sn: "", asset: "" },
+        { room: "Ruang Audiometri", name: "Audiometer with B71W Bone Vibrator", brand: "Radioear", type: "B71W", sn: "", asset: "" },
+        { room: "Ruang Pemeriksaan MCU", name: "Medical Body Composition", brand: "Seca", type: "Seca 286", sn: "", asset: "" },
+        { room: "Poli Jantung & MCU", name: "Resting ECG 12-Channel", brand: "GE Healthcare", type: "MAC 2000", sn: "", asset: "" },
+        { room: "Ruang Spirometri", name: "Digital Spirometer", brand: "MIR", type: "Spirolab", sn: "", asset: "" },
+        { room: "Poli Mata / Visus", name: "Auto Ref-Keratometer", brand: "Topcon", type: "KR-800", sn: "", asset: "" },
+        { room: "Poli Mata / Visus", name: "Non-Contact Tonometer", brand: "Topcon", type: "CT-800", sn: "", asset: "" },
+        { room: "Ruang USG", name: "Diagnostic Ultrasound System", brand: "Mindray", type: "DC-70 X-Insight", sn: "", asset: "" },
+        { room: "Poli Jantung & MCU", name: "Treadmill Stress Test System", brand: "GE Healthcare", type: "CASE / T2100", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Auto Hematology Analyzer", brand: "Sysmex", type: "XN-550", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Clinical Chemistry Analyzer", brand: "Roche", type: "Cobas c 311", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Automated Urine Analyzer", brand: "Sysmex", type: "UC-3500", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Blood Roller Mixer", brand: "Biobase", type: "MX-T6-S", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Binocular Microscope", brand: "Olympus", type: "CX23", sn: "", asset: "" },
+        { room: "Ruang Laboratorium", name: "Medical Laboratory Refrigerator", brand: "Biobase", type: "BXC-V318M", sn: "", asset: "" },
+        { room: "Ruang Tindakan / UGD", name: "Patient Monitor Multi-Parameter", brand: "Mindray", type: "iPM 12", sn: "", asset: "" },
+        { room: "Ruang Tindakan / UGD", name: "Automated External Defibrillator (AED)", brand: "Philips", type: "HeartStart FRx", sn: "", asset: "" },
+        { room: "Poli Umum / Triage", name: "Digital Blood Pressure Monitor", brand: "Omron", type: "HBP-1320", sn: "", asset: "" }
       ];
 
-      const actualFtmItems = [
-        { name: "HS Centrifuge 24 x 10ML", brand: "Biobase", type: "BKC-TH21", room: "Ruang Laboratorium", pmMonths: 6 },
-        { name: "FDR Nano X-Ray Digital Radiography", brand: "Fujifilm", type: "FDR Nano", room: "Ruang Radiologi", pmMonths: 6 },
-        { name: "Audiometer with B71W Bone Vibrator", brand: "Radioear", type: "B71W", room: "Ruang Audiometri", pmMonths: 6 },
-        { name: "Medical Body Composition", brand: "Seca", type: "Seca 286", room: "Ruang Pemeriksaan MCU", pmMonths: 6 },
-        { name: "Spirometer", brand: "Sibelmed", type: "Datospir", room: "Ruang Spirometri", pmMonths: 6 },
-        { name: "Blood Pressure Monitor", brand: "Omron", type: "7156", room: "Nurse Station / Poli", pmMonths: 3 },
-        { name: "Treadmill Stress Test", brand: "GE Healthcare", type: "T2100-ST2", room: "Ruang Treadmill / Jantung", pmMonths: 6 },
-        { name: "Defibrillator AED", brand: "YS", type: "YS-AED7000", room: "Ruang Tindakan / UGD", pmMonths: 1 },
-        { name: "USG Sonosite M-Turbo C", brand: "Fujifilm", type: "Sonosite M-Turbo C", room: "Ruang USG", pmMonths: 6 },
-        { name: "Cardiosoft ECG (Unit 1)", brand: "GE Healthcare", type: "Cardiosoft", room: "Ruang EKG 1", pmMonths: 6 },
-        { name: "Cardiosoft ECG (Unit 2)", brand: "GE Healthcare", type: "Cardiosoft", room: "Ruang EKG 2", pmMonths: 6 },
-        { name: "Thermometer Digital", brand: "Omron", type: "MC-720", room: "Nurse Station", pmMonths: 3 },
-        { name: "Oxyone Pulse Oxymetry", brand: "Onemed", type: "Oxyone", room: "Nurse Station", pmMonths: 3 },
-        { name: "Ultrasonic Measuring Station (Timbangan Dewasa+Tinggi)", brand: "Seca", type: "Seca 286 Ultrasonic", room: "Ruang Antropometri MCU", pmMonths: 6 },
-        { name: "Bed Elektrik (Unit 1)", brand: "Medical Bed", type: "Electric 3 Crank", room: "Ruang Pemeriksaan 1", pmMonths: 6 },
-        { name: "Bed Elektrik (Unit 2)", brand: "Medical Bed", type: "Electric 3 Crank", room: "Ruang Pemeriksaan 2", pmMonths: 6 },
-        { name: "Bed Elektrik (Unit 3)", brand: "Medical Bed", type: "Electric 3 Crank", room: "Ruang Pemeriksaan 3", pmMonths: 6 },
-        { name: "Bed Elektrik (Unit 4)", brand: "Medical Bed", type: "Electric 3 Crank", room: "Ruang Tindakan / Observasi", pmMonths: 6 },
-        { name: "Body Composition Analyzer", brand: "Seca", type: "Seca 512", room: "Ruang Konsultasi Gizi / MCU", pmMonths: 6 }
-      ];
-
-      const baseMaintDate = "2026-10-15";
-      const baseCalDate = "2026-10-15";
-
-      const equipments = actualFtmItems.map((item, idx) => {
-        const num = String(idx + 1).padStart(3, "0");
-        const code = `FTM-${num}`;
+      return rawUnits.map((u, idx) => {
+        const numStr = String(idx + 1).padStart(3, "0");
+        const barcode = `FTM-${numStr}`;
         return {
-          id: `eq-ftm-${num}`,
+          id: `eq-ftm-${numStr}`,
           branchCode: "VDL-FTM",
-          room: item.room,
-          name: item.name,
-          brand: item.brand,
-          type: item.type,
-          serialNumber: "",
-          assetCode: "",
-          barcode: code,
-          pmIntervalMonths: item.pmMonths,
-          lastMaintenance: baseMaintDate,
-          lastCalibration: baseCalDate,
+          room: u.room,
+          name: u.name,
+          brand: u.brand,
+          type: u.type,
+          barcode,
+          serialNumber: u.sn,
+          assetCode: u.asset,
+          pmIntervalMonths: 6,
+          lastMaintenance: todayIso,
+          lastCalibration: todayIso,
           condition: "Laik Pakai",
           logs: [
             {
-              id: `log-init-${num}`,
-              date: baseMaintDate,
+              id: `log-init-${numStr}`,
+              date: todayIso,
               type: "Preventive Maintenance (PM)",
-              periodMonths: item.pmMonths,
-              notes: `Inspeksi awal & penerimaan unit aktual VDL Jakarta Fatmawati (Siklus PM ${item.pmMonths} Bulan).`,
+              periodMonths: 6,
+              condition: "Laik Pakai",
+              notes: "Inspeksi awal & verifikasi fungsi operasional oleh ATEM VDL Fatmawati",
               technician: "ATEM Vitu DigiLab",
-              conditionAfter: "Laik Pakai",
               photos: []
             }
           ],
           transfers: []
         };
       });
-
-      return {
-        profile: {
-          name: "ATEM Vitu DigiLab",
-          str: "STR-ATEM-VDL-001",
-          role: "Ahli Teknik Elektromedik — Vitu DigiLab"
-        },
-        accounts: createDefaultAccounts(),
-        branches,
-        equipments
-      };
     }
 
     function loadAppState() {
+      const defaultState = {
+        profile: {
+          name: "ATEM Vitu DigiLab",
+          str: "STR-ATEM-VDL-001",
+          role: "Ahli Teknik Elektromedis — Vitu DigiLab"
+        },
+        accounts: createDefaultAccounts(),
+        branches: createDefaultBranches(),
+        equipments: createDefaultEquipments()
+      };
+
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
@@ -2242,193 +2123,168 @@
         }
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.branches) && Array.isArray(parsed.equipments)) {
-            if (!Array.isArray(parsed.accounts) || parsed.accounts.length === 0) {
-              parsed.accounts = createDefaultAccounts();
-            }
-            appState = parsed;
-            saveAppState();
-            return;
-          }
+          return {
+            profile: parsed.profile || defaultState.profile,
+            accounts: Array.isArray(parsed.accounts) && parsed.accounts.length > 0 ? parsed.accounts : defaultState.accounts,
+            branches: Array.isArray(parsed.branches) && parsed.branches.length > 0 ? parsed.branches : defaultState.branches,
+            equipments: Array.isArray(parsed.equipments) ? parsed.equipments : defaultState.equipments
+          };
         }
-      } catch (err) {
-        console.warn("Gagal membaca localStorage, memakai data default:", err);
+      } catch (e) {
+        console.error("Gagal memuat state lokal:", e);
       }
-      appState = createDefaultState();
-      saveAppState();
-    }
 
-    function restoreSessionUser() {
       try {
-        const rawUser = sessionStorage.getItem(SESSION_USER_KEY);
-        if (rawUser) {
-          const parsedUser = JSON.parse(rawUser);
-          const freshAccount = (appState.accounts || []).find(
-            (a) => a.username === parsedUser.username && a.active !== false
-          );
-          if (freshAccount) {
-            currentUser = { ...freshAccount };
-            if (currentUser.assignedBranch && currentUser.assignedBranch !== "ALL") {
-              selectedBranch = currentUser.assignedBranch;
-            }
-          }
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState));
       } catch (e) {}
+      return defaultState;
     }
 
-    function saveAppState() {
-      const currentIds = (appState.equipments || []).map((e) => e.id);
-      const deletedEquipmentIds = lastKnownEquipmentIds.filter((id) => !currentIds.includes(id));
-      lastKnownEquipmentIds = currentIds;
-
+    function saveAppState(options = {}) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        showToast("Penyimpanan lokal penuh! Kurangi ukuran/jumlah foto bukti.", "error");
+      } catch (e) {
+        console.warn("Penyimpanan lokal penuh:", e);
       }
-
       if (typeof window.syncAppStateToCloud === "function") {
-        window.syncAppStateToCloud(appState, { deletedEquipmentIds });
+        window.syncAppStateToCloud(appState, options);
       }
     }
 
-    // ==================== 4. HELPERS TANGGAL, KALIBRASI & STATUS PM ====================
+    // ==================== 4. HELPER TANGGAL, STATUS PM & KALIBRASI ====================
     function escapeHTML(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+        .replace(/'/g, "&#39;");
     }
 
-    function formatDateID(isoDate) {
-      if (!isoDate) return "-";
-      const parts = String(isoDate).split("-");
-      if (parts.length !== 3) return isoDate;
-      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-      const mIdx = parseInt(parts[1], 10) - 1;
-      return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
     }
 
-    function addMonthsISO(isoDate, months) {
-      if (!isoDate) return "";
-      const parts = String(isoDate).split("-").map(Number);
-      if (parts.length !== 3) return isoDate;
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      d.setMonth(d.getMonth() + Number(months || 6));
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
+    function addMonthsToDateStr(dateStr, months) {
+      const base = dateStr ? new Date(dateStr + "T00:00:00") : new Date();
+      if (isNaN(base.getTime())) return new Date().toISOString().slice(0, 10);
+      const d = new Date(base.getTime());
+      d.setMonth(d.getMonth() + (parseInt(months, 10) || 6));
+      return d.toISOString().slice(0, 10);
     }
 
-    function diffDaysFromToday(targetIsoDate) {
-      if (!targetIsoDate) return 0;
-      const parts = String(targetIsoDate).split("-").map(Number);
-      const target = new Date(parts[0], parts[1] - 1, parts[2]);
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return "-";
+      const d = new Date(dateStr + "T00:00:00");
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
     }
 
-    function getMaintenanceStatus(eq) {
-      const interval = Number(eq.pmIntervalMonths || 6);
-      const nextDate = addMonthsISO(eq.lastMaintenance, interval);
-      const daysLeft = diffDaysFromToday(nextDate);
+    function diffDaysFromToday(targetDateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(targetDateStr + "T00:00:00");
+      if (isNaN(target.getTime())) return 0;
+      return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function getPmStatusInfo(eq) {
+      const interval = parseInt(eq.pmIntervalMonths, 10) || 6;
+      const nextDateStr = addMonthsToDateStr(eq.lastMaintenance, interval);
+      const daysLeft = diffDaysFromToday(nextDateStr);
 
       if (daysLeft < 0) {
         return {
           status: "OVERDUE",
-          interval,
-          nextDate,
+          isDue: true,
           daysLeft,
-          badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
-          label: `Perlu Maintenance! (Telat ${Math.abs(daysLeft)} hr)`,
-          note: `Jadwal PM ${interval} bulanan terlewat sejak ${formatDateID(nextDate)}`
+          nextDateStr,
+          label: `Siklus ${interval} Bln (Lewat ${Math.abs(daysLeft)} hr)`,
+          badgeClass: "bg-rose-50 text-rose-800 border-rose-300"
         };
       }
       if (daysLeft <= 14) {
         return {
-          status: "DUE_SOON",
-          interval,
-          nextDate,
+          status: "SOON",
+          isDue: true,
           daysLeft,
-          badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
-          label: `Segera Maintenance (${daysLeft} hr lagi)`,
-          note: `Jadwal PM ${interval} bulanan jatuh tempo ${formatDateID(nextDate)}`
+          nextDateStr,
+          label: `Siklus ${interval} Bln (H-${daysLeft} hr)`,
+          badgeClass: "bg-amber-50 text-amber-800 border-amber-300"
         };
       }
       return {
         status: "OK",
-        interval,
-        nextDate,
+        isDue: false,
         daysLeft,
-        badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+        nextDateStr,
         label: `Siklus ${interval} Bln (Aman • ${daysLeft} hr)`,
-        note: `Jadwal PM berikutnya: ${formatDateID(nextDate)}`
+        badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200"
       };
     }
 
-    function getCalibrationStatus(eq) {
-      const expDate = addMonthsISO(eq.lastCalibration, 12);
-      const daysLeft = diffDaysFromToday(expDate);
+    function getCalStatusInfo(eq) {
+      const expDateStr = addMonthsToDateStr(eq.lastCalibration, 12);
+      const daysLeft = diffDaysFromToday(expDateStr);
+
       if (daysLeft < 0) {
         return {
           status: "EXPIRED",
-          expDate,
+          isWarning: true,
           daysLeft,
-          badgeClass: "bg-rose-100 text-rose-800 border-rose-300",
-          label: `Kalibrasi Expired (${Math.abs(daysLeft)} hr)`
+          expDateStr,
+          label: `Kal: Expired (${Math.abs(daysLeft)} hr lalu)`,
+          badgeClass: "bg-rose-50 text-rose-800 border-rose-300"
         };
       }
       if (daysLeft <= 60) {
         return {
           status: "SOON",
-          expDate,
+          isWarning: true,
           daysLeft,
-          badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
-          label: `Kalibrasi ${daysLeft} hr lagi`
+          expDateStr,
+          label: `Kal: Segera (${daysLeft} hr lagi)`,
+          badgeClass: "bg-amber-50 text-amber-800 border-amber-300"
         };
       }
       return {
         status: "VALID",
-        expDate,
+        isWarning: false,
         daysLeft,
-        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
-        label: `Kal: Valid (${daysLeft} hr lagi)`
+        expDateStr,
+        label: `Kal: Valid (${daysLeft} hr lagi)`,
+        badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200"
       };
     }
 
-    function getConditionBadge(condition) {
-      const c = String(condition || "Laik Pakai");
-      if (c === "Laik Pakai") {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHTML(c)}</span>`;
+    // ==================== 5. FILTERING, RENDER DASHBOARD & ANTI-TUMPUK SCANNER ====================
+    function getBranchScopedEquipments() {
+      const all = appState?.equipments || [];
+      if (!isAdminUser() && currentUser?.assignedBranch && currentUser.assignedBranch !== "ALL") {
+        return all.filter((eq) => eq.branchCode === currentUser.assignedBranch);
       }
-      if (c === "Rusak / Karantina") {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">${escapeHTML(c)}</span>`;
-      }
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${escapeHTML(c)}</span>`;
+      if (selectedBranch === "ALL") return all;
+      return all.filter((eq) => eq.branchCode === selectedBranch);
     }
 
-    // ==================== 5. RENDER DASHBOARD & FILTER ====================
     function getFilteredEquipments() {
-      const query = document.getElementById("search-input").value.trim().toLowerCase();
-      const statusFilter = document.getElementById("filter-status").value;
+      const scoped = getBranchScopedEquipments();
+      const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const statusFilter = document.getElementById("filter-status")?.value || "ALL";
 
-      return appState.equipments.filter((eq) => {
-        if (selectedBranch !== "ALL" && eq.branchCode !== selectedBranch) return false;
-
+      return scoped.filter((eq) => {
         if (query) {
           const shortCode = toShortBarcode(eq.barcode, eq.branchCode).toLowerCase();
           const longCode = toLongBarcode(eq.barcode, eq.branchCode).toLowerCase();
           const haystack = [
-            eq.name,
-            eq.brand,
-            eq.type,
             eq.barcode,
             shortCode,
             longCode,
+            eq.name,
+            eq.brand,
+            eq.type,
             eq.serialNumber,
             eq.assetCode,
             eq.room,
@@ -2439,155 +2295,176 @@
           if (!haystack.includes(query)) return false;
         }
 
-        if (statusFilter === "PM_NEEDED") {
-          const pm = getMaintenanceStatus(eq);
-          if (pm.status === "OK") return false;
-        } else if (statusFilter === "CAL_WARNING") {
-          const cal = getCalibrationStatus(eq);
-          if (cal.status === "VALID") return false;
-        } else if (statusFilter === "LAIK") {
-          if (eq.condition !== "Laik Pakai") return false;
-        } else if (statusFilter === "MAINTENANCE") {
-          if (eq.condition !== "Dalam Perbaikan" && eq.condition !== "Menunggu Kalibrasi") return false;
-        } else if (statusFilter === "RUSAK") {
-          if (eq.condition !== "Rusak / Karantina") return false;
-        } else if (statusFilter === "MUTATED") {
-          if (!Array.isArray(eq.transfers) || eq.transfers.length === 0) return false;
+        if (statusFilter === "PM_NEEDED") return getPmStatusInfo(eq).isDue;
+        if (statusFilter === "CAL_WARNING") return getCalStatusInfo(eq).isWarning;
+        if (statusFilter === "LAIK") return eq.condition === "Laik Pakai";
+        if (statusFilter === "MAINTENANCE") {
+          return eq.condition === "Dalam Perbaikan" || eq.condition === "Menunggu Kalibrasi";
         }
+        if (statusFilter === "RUSAK") return eq.condition === "Rusak / Karantina";
+        if (statusFilter === "MUTATED") return Array.isArray(eq.transfers) && eq.transfers.length > 0;
 
         return true;
       });
     }
 
-    function filterToMaintenanceNeeded() {
-      document.getElementById("filter-status").value = "PM_NEEDED";
+    function selectBranchFilter(branchCode) {
+      if (!isAdminUser() && currentUser?.assignedBranch && currentUser.assignedBranch !== "ALL") {
+        selectedBranch = currentUser.assignedBranch;
+      } else {
+        selectedBranch = branchCode;
+      }
+      renderDashboard();
+    }
+
+    function filterPmNeededQuick() {
+      const filterEl = document.getElementById("filter-status");
+      if (filterEl) filterEl.value = "PM_NEEDED";
       renderDashboard();
     }
 
     function renderDashboard() {
-      if (!currentUser) return;
+      if (!appState) return;
 
-      // Update Header Profil ATEM & Akun Aktif
-      document.getElementById("header-atem-name").textContent = isAdminUser()
-        ? appState.profile.name || currentUser.fullName
-        : currentUser.fullName;
-      document.getElementById("header-atem-str").textContent = isAdminUser()
-        ? `STR: ${appState.profile.str || "-"} • ${appState.profile.role || "Elektromedis"}`
-        : `Akun: @${currentUser.username} • Akses: Log Maintenance, Barcode & Export`;
-
-      // Kunci branch jika akun operator dibatasi ke 1 cabang tertentu
-      const restrictedBranch =
-        !isAdminUser() && currentUser.assignedBranch && currentUser.assignedBranch !== "ALL"
-          ? currentUser.assignedBranch
-          : null;
-      if (restrictedBranch) {
-        selectedBranch = restrictedBranch;
+      // Update Header Profile
+      const nameEl = document.getElementById("header-atem-name");
+      const strEl = document.getElementById("header-atem-str");
+      if (nameEl) {
+        nameEl.textContent = isAdminUser()
+          ? appState.profile?.name || "ATEM Vitu DigiLab"
+          : currentUser?.fullName || "Operator VDL";
+      }
+      if (strEl) {
+        strEl.textContent = isAdminUser()
+          ? `STR: ${appState.profile?.str || "-"} • ${appState.profile?.role || "Elektromedis"}`
+          : `Akun: @${currentUser?.username || "-"} • Akses: Log Maintenance, Barcode & Export`;
       }
 
       // Render Branch Tabs
       const tabsContainer = document.getElementById("branch-tabs-container");
-      const allCount = appState.equipments.length;
-      let tabsHTML = "";
+      const isOperatorLockedBranch =
+        !isAdminUser() && currentUser?.assignedBranch && currentUser.assignedBranch !== "ALL";
 
-      if (!restrictedBranch) {
-        tabsHTML += `
-          <button
-            type="button"
-            onclick="selectBranch('ALL')"
-            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-2 border ${
-              selectedBranch === "ALL"
-                ? "bg-vdl-700 text-white border-vdl-700 shadow-xs"
-                : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
-            }"
-          >
-            <span>Semua Branch</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] ${
-              selectedBranch === "ALL" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
-            }">${allCount}</span>
-          </button>
-        `;
-      }
-
-      appState.branches
-        .filter((b) => !restrictedBranch || b.code === restrictedBranch)
-        .forEach((b) => {
-          const count = appState.equipments.filter((eq) => eq.branchCode === b.code).length;
-          const active = selectedBranch === b.code;
-          tabsHTML += `
-            <button
-              type="button"
-              onclick="selectBranch('${escapeHTML(b.code)}')"
-              class="px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 border ${
-                active
-                  ? "bg-vdl-700 text-white border-vdl-700 shadow-xs"
-                  : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
-              }"
-            >
-              <span class="font-mono text-[11px] ${active ? "text-sky-200" : "text-vdl-700"}">${escapeHTML(b.code)}</span>
-              <span>${escapeHTML(b.name)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] ${
-                active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
-              }">${count}</span>
+      if (tabsContainer) {
+        if (isOperatorLockedBranch) {
+          const bObj = appState.branches.find((b) => b.code === currentUser.assignedBranch) || {
+            code: currentUser.assignedBranch,
+            name: currentUser.assignedBranch
+          };
+          const count = appState.equipments.filter((e) => e.branchCode === bObj.code).length;
+          tabsContainer.innerHTML = `
+            <button type="button" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-vdl-700 text-white shadow-xs inline-flex items-center gap-2">
+              <span class="font-mono text-[11px] opacity-90">${escapeHTML(bObj.code)}</span>
+              <span>${escapeHTML(bObj.name)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-white/20 text-white">${count}</span>
             </button>
           `;
-        });
-      tabsContainer.innerHTML = tabsHTML;
+        } else {
+          const totalAll = appState.equipments.length;
+          const allActive = selectedBranch === "ALL";
+          let tabsHtml = `
+            <button
+              type="button"
+              onclick="selectBranchFilter('ALL')"
+              class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-2 ${
+                allActive
+                  ? "bg-vdl-700 text-white shadow-xs"
+                  : "bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200"
+              }"
+            >
+              <span>Semua Branch</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] ${
+                allActive ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+              }">${totalAll}</span>
+            </button>
+          `;
 
-      // Hitung Statistik Scope Branch Aktif
-      const scopeEquipments =
-        selectedBranch === "ALL"
-          ? appState.equipments
-          : appState.equipments.filter((eq) => eq.branchCode === selectedBranch);
+          tabsHtml += appState.branches
+            .map((b) => {
+              const count = appState.equipments.filter((e) => e.branchCode === b.code).length;
+              const active = selectedBranch === b.code;
+              return `
+                <button
+                  type="button"
+                  onclick="selectBranchFilter('${escapeHTML(b.code)}')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 ${
+                    active
+                      ? "bg-vdl-700 text-white shadow-xs"
+                      : "bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200"
+                  }"
+                >
+                  <span class="font-mono text-[11px] ${active ? "text-sky-200" : "text-vdl-700"}">${escapeHTML(b.code)}</span>
+                  <span>${escapeHTML(b.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] ${
+                    active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                  }">${count}</span>
+                </button>
+              `;
+            })
+            .join("");
 
-      const laikCount = scopeEquipments.filter((eq) => eq.condition === "Laik Pakai").length;
-      const pmDueList = scopeEquipments.filter((eq) => getMaintenanceStatus(eq).status !== "OK");
-      const calSoonCount = scopeEquipments.filter((eq) => getCalibrationStatus(eq).status !== "VALID").length;
-      const transferTotal = scopeEquipments.reduce((acc, eq) => acc + (Array.isArray(eq.transfers) ? eq.transfers.length : 0), 0);
-
-      document.getElementById("stat-total").textContent = scopeEquipments.length;
-      const branchObj = appState.branches.find((b) => b.code === selectedBranch);
-      document.getElementById("stat-branch-label").textContent = branchObj ? branchObj.name : "Seluruh Branch VDL";
-      document.getElementById("stat-laik").textContent = laikCount;
-      document.getElementById("stat-pm-due").textContent = pmDueList.length;
-      document.getElementById("stat-cal-soon").textContent = calSoonCount;
-      document.getElementById("stat-transfers").textContent = transferTotal;
-
-      // Banner Peringatan Maintenance
-      const alertBanner = document.getElementById("pm-alert-banner");
-      if (pmDueList.length > 0) {
-        const overdueCount = pmDueList.filter((eq) => getMaintenanceStatus(eq).status === "OVERDUE").length;
-        alertBanner.className = "rounded-2xl border border-rose-300 bg-rose-50 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3";
-        alertBanner.innerHTML = `
-          <div class="flex items-start sm:items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-            </div>
-            <div class="text-xs">
-              <div class="font-extrabold text-rose-950">
-                Peringatan Jadwal Maintenance: ${pmDueList.length} Unit Alkes Perlu Tindakan PM!
-              </div>
-              <div class="text-rose-800 mt-0.5">
-                ${overdueCount > 0 ? `<strong>${overdueCount} unit</strong> sudah melewati jatuh tempo siklus PM` : "Terdapat unit yang akan jatuh tempo dalam &le; 14 hari ke depan"}. Segera lakukan pengecekan dan input catatan log.
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onclick="filterToMaintenanceNeeded()"
-            class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition shrink-0"
-          >
-            Tampilkan Unit Perlu PM
-          </button>
-        `;
-      } else {
-        alertBanner.className = "hidden";
+          tabsContainer.innerHTML = tabsHtml;
+        }
       }
 
-      // Render Tabel Inventaris
+      // Hitung Statistik pada Scope Branch Aktif
+      const scoped = getBranchScopedEquipments();
+      const laikCount = scoped.filter((e) => e.condition === "Laik Pakai").length;
+      const pmDueUnits = scoped.filter((e) => getPmStatusInfo(e).isDue);
+      const calSoonUnits = scoped.filter((e) => getCalStatusInfo(e).isWarning);
+      const totalTransfers = scoped.reduce((sum, e) => sum + ((e.transfers || []).length), 0);
+
+      document.getElementById("stat-total").textContent = scoped.length;
+      const activeBranchObj = appState.branches.find((b) => b.code === selectedBranch);
+      document.getElementById("stat-branch-label").textContent =
+        selectedBranch === "ALL" ? "Seluruh Branch VDL" : activeBranchObj?.name || selectedBranch;
+      document.getElementById("stat-laik").textContent = laikCount;
+      document.getElementById("stat-pm-due").textContent = pmDueUnits.length;
+      document.getElementById("stat-cal-soon").textContent = calSoonUnits.length;
+      document.getElementById("stat-transfers").textContent = totalTransfers;
+
+      // Banner Peringatan Maintenance
+      const banner = document.getElementById("pm-alert-banner");
+      if (banner) {
+        if (pmDueUnits.length > 0) {
+          banner.className =
+            "rounded-2xl border border-rose-200 bg-rose-50/90 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3";
+          banner.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-rose-900">
+                  Peringatan Jadwal Maintenance: ${pmDueUnits.length} Unit Alkes Perlu Tindakan PM!
+                </div>
+                <div class="text-[11px] text-rose-700 mt-0.5">
+                  Terdapat unit yang melewati batas siklus PM atau jatuh tempo dalam &le; 14 hari ke depan.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onclick="filterPmNeededQuick()"
+              class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold shadow-xs transition"
+            >
+              Tampilkan Unit Perlu PM
+            </button>
+          `;
+        } else {
+          banner.className = "hidden";
+        }
+      }
+
+      // Render Tabel Unit Alkes
       const filtered = getFilteredEquipments();
       const tbody = document.getElementById("equipment-table-body");
       const emptyBox = document.getElementById("empty-state-box");
-      document.getElementById("table-count-label").textContent = `Menampilkan ${filtered.length} dari ${scopeEquipments.length} unit alat kesehatan`;
+      const countLabel = document.getElementById("table-count-label");
+
+      if (countLabel) {
+        countLabel.textContent = `Menampilkan ${filtered.length} dari ${scoped.length} unit alat kesehatan`;
+      }
 
       if (filtered.length === 0) {
         tbody.innerHTML = "";
@@ -2597,165 +2474,163 @@
       }
 
       emptyBox.classList.add("hidden");
+      const admin = isAdminUser();
+
       tbody.innerHTML = filtered
         .map((eq) => {
-          const bInfo = appState.branches.find((b) => b.code === eq.branchCode);
-          const pmInfo = getMaintenanceStatus(eq);
-          const calInfo = getCalibrationStatus(eq);
-          const logCount = Array.isArray(eq.logs) ? eq.logs.length : 0;
+          const branchObj = appState.branches.find((b) => b.code === eq.branchCode);
+          const branchDisplay = branchObj ? branchObj.name : eq.branchCode;
+          const pmInfo = getPmStatusInfo(eq);
+          const calInfo = getCalStatusInfo(eq);
           const transfers = Array.isArray(eq.transfers) ? eq.transfers : [];
-          const mutCount = transfers.length;
-          const lastTransfer = mutCount > 0 ? transfers[0] : null;
+          const logs = Array.isArray(eq.logs) ? eq.logs : [];
 
-          const mutasiFrontBadge =
-            mutCount > 0 && lastTransfer
-              ? `<button
-                  type="button"
-                  onclick="openLogModal('${escapeHTML(eq.id)}', 'TRANSFER')"
-                  title="Pernah mutasi lokasi (${formatDateID(lastTransfer.date)}: ${escapeHTML(lastTransfer.fromBranch)} → ${escapeHTML(lastTransfer.toBranch)})"
-                  class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition"
-                >
-                  <span>⇄ MUTASI ${mutCount}x (${escapeHTML(lastTransfer.fromBranch)}→${escapeHTML(lastTransfer.toBranch)})</span>
-                </button>`
-              : "";
+          let conditionClass = "bg-emerald-50 text-emerald-800 border-emerald-200";
+          if (eq.condition === "Dalam Perbaikan" || eq.condition === "Menunggu Kalibrasi") {
+            conditionClass = "bg-amber-50 text-amber-800 border-amber-300";
+          } else if (eq.condition === "Rusak / Karantina") {
+            conditionClass = "bg-rose-50 text-rose-800 border-rose-300";
+          }
+
+          // Lambang kecil khusus di tampilan depan jika unit pernah dimutasi
+          let mutationBadgeHtml = "";
+          if (transfers.length > 0) {
+            const latestTr = transfers[0];
+            const routeText = `${latestTr.fromBranch}→${latestTr.toBranch}`;
+            const tooltipText = `Pernah mutasi ${transfers.length}x • Terakhir ${formatDisplayDate(latestTr.date)}: ${latestTr.fromBranch} (${latestTr.fromRoom}) → ${latestTr.toBranch} (${latestTr.toRoom})`;
+            mutationBadgeHtml = `
+              <button
+                type="button"
+                onclick="openLogModal('${escapeHTML(eq.id)}', 'TRANSFER')"
+                title="${escapeHTML(tooltipText)}"
+                class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition"
+              >
+                <i data-lucide="arrow-left-right" class="w-3 h-3 text-indigo-600"></i>
+                <span>MUTASI ${transfers.length}x (${escapeHTML(routeText)})</span>
+              </button>
+            `;
+          }
 
           return `
             <tr class="hover:bg-slate-50/90 transition align-top">
-              <!-- Kolom 1: Barcode & Branch -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
+              <td class="py-3.5 px-4">
                 <button
                   type="button"
                   onclick="openStickerModal('${escapeHTML(eq.id)}')"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-vdl-800 text-white font-mono text-xs font-extrabold tracking-wide transition"
-                  title="Klik untuk cetak / PDF stiker thermal"
+                  class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-mono font-extrabold text-[11px] inline-flex items-center gap-1.5 shadow-2xs"
+                  title="Klik untuk cetak stiker barcode"
                 >
                   <i data-lucide="barcode" class="w-3.5 h-3.5 text-sky-300"></i>
                   <span>${escapeHTML(eq.barcode)}</span>
                 </button>
-                <div class="mt-1.5 font-bold text-vdl-800 text-[11px]">
-                  ${escapeHTML(bInfo ? bInfo.name : eq.branchCode)}
-                </div>
+                <div class="font-bold text-vdl-800 text-[11px] mt-1.5">${escapeHTML(branchDisplay)}</div>
                 <div class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                  <i data-lucide="door-open" class="w-3 h-3 shrink-0"></i>
+                  <i data-lucide="door-open" class="w-3 h-3 text-slate-400 shrink-0"></i>
                   <span>${escapeHTML(eq.room || "-")}</span>
                 </div>
               </td>
 
-              <!-- Kolom 2: Nama Alat, Merk, Type & Lambang Mutasi -->
               <td class="py-3.5 px-4">
-                <div class="font-extrabold text-slate-900 text-xs sm:text-[13px] leading-snug">
-                  ${escapeHTML(eq.name)}
-                </div>
+                <div class="font-extrabold text-slate-900 text-[13px] leading-snug">${escapeHTML(eq.name)}</div>
                 <div class="text-[11px] text-slate-600 mt-0.5">
-                  Merk: <strong class="text-slate-800">${escapeHTML(eq.brand)}</strong> • Type: <strong class="text-slate-800">${escapeHTML(eq.type)}</strong>
+                  Merk: <strong class="text-slate-800">${escapeHTML(eq.brand || "-")}</strong> • Type: <strong class="text-slate-800">${escapeHTML(eq.type || "-")}</strong>
                 </div>
-                ${mutasiFrontBadge}
-                ${
-                  pmInfo.status !== "OK"
-                    ? `<div class="mt-1 text-[10.5px] font-bold ${pmInfo.status === "OVERDUE" ? "text-rose-700" : "text-amber-700"} flex items-center gap-1">
-                        <i data-lucide="bell-ring" class="w-3 h-3 shrink-0"></i>
-                        <span>${escapeHTML(pmInfo.note)}</span>
-                      </div>`
-                    : ""
-                }
+                ${mutationBadgeHtml}
               </td>
 
-              <!-- Kolom 3: No SN & Kode Asset -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <div class="text-[10.5px] text-slate-500 font-semibold">No. Serial (SN):</div>
-                ${
-                  eq.serialNumber
-                    ? `<div class="font-mono text-xs font-bold text-slate-800">${escapeHTML(eq.serialNumber)}</div>`
-                    : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10.5px]">Tidak Ada / N/A</span>`
-                }
-                <div class="text-[10.5px] text-slate-500 font-semibold mt-1.5">Kode Asset:</div>
-                ${
-                  eq.assetCode
-                    ? `<div class="font-mono text-xs font-bold text-slate-800">${escapeHTML(eq.assetCode)}</div>`
-                    : `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[10.5px]">Belum Ada / N/A</span>`
-                }
+              <td class="py-3.5 px-4 space-y-1.5">
+                <div>
+                  <div class="text-[10px] font-bold text-slate-400">No. Serial (SN):</div>
+                  <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
+                    ${escapeHTML(eq.serialNumber || "Tidak Ada / N/A")}
+                  </span>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold text-slate-400">Kode Asset:</div>
+                  <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px] font-semibold">
+                    ${escapeHTML(eq.assetCode || "Belum Ada / N/A")}
+                  </span>
+                </div>
               </td>
 
-              <!-- Kolom 4: Jadwal & Status PM -->
-              <td class="py-3.5 px-4 whitespace-nowrap">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-extrabold ${pmInfo.badgeClass}">
+              <td class="py-3.5 px-4 space-y-1">
+                <span class="inline-block px-2.5 py-1 rounded-lg border text-[11px] font-extrabold ${pmInfo.badgeClass}">
                   ${escapeHTML(pmInfo.label)}
                 </span>
-                <div class="text-[11px] text-slate-600 mt-1.5">
-                  PM Terakhir: <strong>${formatDateID(eq.lastMaintenance)}</strong>
+                <div class="text-[11px] text-slate-600">
+                  PM Terakhir: <strong class="text-slate-800">${formatDisplayDate(eq.lastMaintenance)}</strong>
                 </div>
-                <div class="text-[10.5px] text-slate-500 mt-0.5">
-                  Log: <strong>${logCount}</strong> catatan • Mutasi: <strong>${mutCount}x</strong>
+                <div class="text-[11px] text-slate-500">
+                  Log: <strong>${logs.length}</strong> catatan • Mutasi: <strong>${transfers.length}x</strong>
                 </div>
               </td>
 
-              <!-- Kolom 5: Kalibrasi & Kondisi -->
-              <td class="py-3.5 px-4 whitespace-nowrap space-y-1.5">
-                <div>${getConditionBadge(eq.condition)}</div>
+              <td class="py-3.5 px-4 space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-lg border text-[11px] font-extrabold ${conditionClass}">
+                  ${escapeHTML(eq.condition || "Laik Pakai")}
+                </span>
                 <div>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[10.5px] font-bold ${calInfo.badgeClass}">
+                  <span class="inline-block px-2.5 py-0.5 rounded-lg border text-[11px] font-bold ${calInfo.badgeClass}">
                     ${escapeHTML(calInfo.label)}
                   </span>
                 </div>
-                <div class="text-[10.5px] text-slate-500">
-                  Exp Kal: <strong>${formatDateID(calInfo.expDate)}</strong>
+                <div class="text-[11px] text-slate-500">
+                  Exp Kal: <strong class="text-slate-700">${formatDisplayDate(calInfo.expDateStr)}</strong>
                 </div>
               </td>
 
-              <!-- Kolom 6: Aksi ATEM -->
-              <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onclick="openStickerModal('${escapeHTML(eq.id)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] transition inline-flex items-center gap-1"
-                    title="Cetak Stiker Barcode Thermal 203 DPI"
-                  >
-                    <i data-lucide="barcode" class="w-3.5 h-3.5 text-sky-300"></i>
-                    <span>Stiker</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="openLogModal('${escapeHTML(eq.id)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-vdl-50 hover:bg-vdl-100 text-vdl-800 border border-vdl-200 font-bold text-[11px] transition inline-flex items-center gap-1"
-                    title="Catat & Lihat Riwayat Log Maintenance"
-                  >
-                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
-                    <span>Log</span>
-                  </button>
+              <td class="py-3.5 px-4 text-right">
+                <div class="inline-flex flex-col items-end gap-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onclick="openStickerModal('${escapeHTML(eq.id)}')"
+                      class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs"
+                    >
+                      <i data-lucide="barcode" class="w-3.5 h-3.5 text-sky-300"></i>
+                      <span>Stiker</span>
+                    </button>
+                    <button
+                      type="button"
+                      onclick="openLogModal('${escapeHTML(eq.id)}', 'MAINT')"
+                      class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-vdl-900 border border-vdl-200 text-[11px] font-bold inline-flex items-center gap-1"
+                    >
+                      <i data-lucide="clipboard-list" class="w-3.5 h-3.5 text-vdl-700"></i>
+                      <span>Log</span>
+                    </button>
+                  </div>
 
                   ${
-                    isAdminUser()
+                    admin
                       ? `
-                  <button
-                    type="button"
-                    onclick="openTransferModal('${escapeHTML(eq.id)}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px] transition inline-flex items-center gap-1"
-                    title="Pindah Lokasi / Mutasi Aset ke Branch Lain (Khusus Admin)"
-                  >
-                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
-                    <span>Pindah</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="openEquipmentModal('${escapeHTML(eq.id)}')"
-                    class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
-                    title="Edit Data Alat (Khusus Admin)"
-                  >
-                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                  </button>
-
-                  <button
-                    type="button"
-                    onclick="deleteEquipment('${escapeHTML(eq.id)}')"
-                    class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
-                    title="Hapus Unit Alat (Khusus Admin)"
-                  >
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                  `
+                        <div class="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onclick="openTransferModal('${escapeHTML(eq.id)}')"
+                            class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold inline-flex items-center gap-1"
+                            title="Mutasi / Pindah Lokasi Cabang"
+                          >
+                            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                            <span>Pindah</span>
+                          </button>
+                          <button
+                            type="button"
+                            onclick="openEquipmentModal('${escapeHTML(eq.id)}')"
+                            class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                            title="Edit Data Alat"
+                          >
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button
+                            type="button"
+                            onclick="deleteEquipment('${escapeHTML(eq.id)}')"
+                            class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
+                            title="Hapus Unit Alat"
+                          >
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      `
                       : ""
                   }
                 </div>
@@ -2768,31 +2643,43 @@
       refreshIcons();
     }
 
-    function selectBranch(code) {
-      if (!isAdminUser() && currentUser && currentUser.assignedBranch && currentUser.assignedBranch !== "ALL") {
-        selectedBranch = currentUser.assignedBranch;
-      } else {
-        selectedBranch = code;
-      }
+    function handleSearchInput() {
+      const val = document.getElementById("search-input").value;
+      const clearBtn = document.getElementById("clear-search-btn");
+      if (clearBtn) clearBtn.classList.toggle("hidden", val.length === 0);
       renderDashboard();
     }
 
-    // ==================== 6. ANTI-TUMPUK BARCODE SCANNER & SEARCH ====================
-    let lastScanTimestamp = 0;
-
-    function handleSearchInput(event) {
+    function handleSearchKeydown(event) {
+      if (event.key !== "Enter") return;
       const input = document.getElementById("search-input");
-      const clearBtn = document.getElementById("clear-search-btn");
-      clearBtn.classList.toggle("hidden", input.value.length === 0);
-      renderDashboard();
+      const rawCode = input.value.trim();
+      if (!rawCode) return;
+
+      const norm = rawCode.toUpperCase();
+      const exact = getBranchScopedEquipments().find(
+        (eq) =>
+          eq.barcode.toUpperCase() === norm ||
+          toShortBarcode(eq.barcode, eq.branchCode).toUpperCase() === norm ||
+          toLongBarcode(eq.barcode, eq.branchCode).toUpperCase() === norm
+      );
+
+      if (exact && scanModeActive) {
+        event.preventDefault();
+        input.value = "";
+        handleSearchInput();
+        openLogModal(exact.id, "MAINT");
+        showToast(`Barcode ${exact.barcode} terbaca: ${exact.name}`, "success");
+      }
     }
 
     function clearSearchInput() {
       const input = document.getElementById("search-input");
-      input.value = "";
-      document.getElementById("clear-search-btn").classList.add("hidden");
-      renderDashboard();
-      input.focus();
+      if (input) {
+        input.value = "";
+        handleSearchInput();
+        input.focus();
+      }
     }
 
     function toggleScanMode() {
@@ -2802,77 +2689,39 @@
       const input = document.getElementById("search-input");
 
       if (scanModeActive) {
-        btn.className = "w-full h-full px-3.5 py-2.5 rounded-xl border border-vdl-700 bg-vdl-700 text-white text-xs font-extrabold transition inline-flex items-center justify-center gap-2 shadow-xs";
-        label.textContent = "Mode Scan Barcode: ON (Siap Tembak)";
-        input.value = "";
-        input.focus();
-        showToast("Mode Scan Barcode aktif: Tembak barcode unit ke-1, lalu lanjut ke-2 otomatis tanpa menumpuk.", "info");
+        btn.className =
+          "w-full h-full px-3.5 py-2.5 rounded-xl border border-vdl-700 bg-vdl-700 text-white text-xs font-extrabold transition inline-flex items-center justify-center gap-2 shadow-xs";
+        label.textContent = "Mode Scan Barcode: ON (Auto-Reset)";
+        if (input) {
+          input.value = "";
+          input.focus();
+        }
+        showToast("Mode Scan Barcode aktif! Arahkan scanner ke kolom pencarian.", "info");
       } else {
-        btn.className = "w-full h-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition inline-flex items-center justify-center gap-2";
+        btn.className =
+          "w-full h-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition inline-flex items-center justify-center gap-2";
         label.textContent = "Mode Scan Barcode: OFF";
       }
-      refreshIcons();
+      renderDashboard();
     }
 
-    function handleSearchKeydown(event) {
-      const now = Date.now();
-      const input = event.target;
-
-      // Deteksi otomatis input cepat dari barcode scanner (> 250ms jeda berarti scan baru)
-      if (event.key.length === 1 && scanModeActive && now - lastScanTimestamp > 250 && input.value.length > 0) {
-        input.value = "";
-      }
-      if (event.key.length === 1) {
-        lastScanTimestamp = now;
-      }
-
-      if (event.key === "Enter") {
-        const scanned = input.value.trim();
-        if (!scanned) return;
-
-        const norm = scanned.toUpperCase();
-        const found = appState.equipments.find((eq) => {
-          const b1 = String(eq.barcode || "").toUpperCase();
-          const b2 = toShortBarcode(eq.barcode, eq.branchCode).toUpperCase();
-          const b3 = toLongBarcode(eq.barcode, eq.branchCode).toUpperCase();
-          return b1 === norm || b2 === norm || b3 === norm;
-        });
-
-        if (found) {
-          event.preventDefault();
-          openLogModal(found.id);
-          if (scanModeActive) {
-            input.value = "";
-            document.getElementById("clear-search-btn").classList.add("hidden");
-            setTimeout(() => input.focus(), 60);
-          }
-          showToast(`Barcode ${scanned} ditemukan: ${found.name}`, "success");
-        } else if (scanModeActive) {
-          event.preventDefault();
-          showToast(`Barcode "${scanned}" tidak terdaftar di database.`, "warning");
-          input.value = "";
-          document.getElementById("clear-search-btn").classList.add("hidden");
-        }
-      }
-    }
-
-    // ==================== 7. TAMBAH / EDIT / HAPUS UNIT ALAT (ADMIN ONLY) ====================
-    function openEquipmentModal(equipmentId = null) {
+    // ==================== 6. TAMBAH / EDIT / HAPUS UNIT ALAT ====================
+    function openEquipmentModal(eqId = null) {
       if (!requireAdminAction()) return;
 
-      const branchSelect = document.getElementById("eq-branch");
-      branchSelect.innerHTML = appState.branches
+      const branchSel = document.getElementById("eq-branch");
+      branchSel.innerHTML = appState.branches
         .map((b) => `<option value="${escapeHTML(b.code)}">${escapeHTML(b.code)} — ${escapeHTML(b.name)}</option>`)
         .join("");
 
-      const todayISO = new Date().toISOString().slice(0, 10);
+      const todayIso = new Date().toISOString().slice(0, 10);
 
-      if (equipmentId) {
-        const eq = appState.equipments.find((item) => item.id === equipmentId);
+      if (eqId) {
+        const eq = appState.equipments.find((item) => item.id === eqId);
         if (!eq) return;
         document.getElementById("eq-modal-title").textContent = "Edit Data Unit Alat Kesehatan";
         document.getElementById("eq-id").value = eq.id;
-        branchSelect.value = eq.branchCode;
+        branchSel.value = eq.branchCode;
         document.getElementById("eq-room").value = eq.room || "";
         document.getElementById("eq-name").value = eq.name || "";
         document.getElementById("eq-brand").value = eq.brand || "";
@@ -2881,14 +2730,14 @@
         document.getElementById("eq-sn").value = eq.serialNumber || "";
         document.getElementById("eq-asset").value = eq.assetCode || "";
         document.getElementById("eq-pm-interval").value = String(eq.pmIntervalMonths || 6);
-        document.getElementById("eq-last-maint").value = eq.lastMaintenance || todayISO;
-        document.getElementById("eq-last-cal").value = eq.lastCalibration || todayISO;
+        document.getElementById("eq-last-maint").value = eq.lastMaintenance || todayIso;
+        document.getElementById("eq-last-cal").value = eq.lastCalibration || todayIso;
         document.getElementById("eq-condition").value = eq.condition || "Laik Pakai";
       } else {
         document.getElementById("eq-modal-title").textContent = "Tambah Unit Alat Kesehatan Baru";
         document.getElementById("eq-id").value = "";
         const defaultBranch = selectedBranch !== "ALL" ? selectedBranch : appState.branches[0]?.code || "VDL-FTM";
-        branchSelect.value = defaultBranch;
+        branchSel.value = defaultBranch;
         document.getElementById("eq-room").value = "";
         document.getElementById("eq-name").value = "";
         document.getElementById("eq-brand").value = "";
@@ -2897,8 +2746,8 @@
         document.getElementById("eq-sn").value = "";
         document.getElementById("eq-asset").value = "";
         document.getElementById("eq-pm-interval").value = "6";
-        document.getElementById("eq-last-maint").value = todayISO;
-        document.getElementById("eq-last-cal").value = todayISO;
+        document.getElementById("eq-last-maint").value = todayIso;
+        document.getElementById("eq-last-cal").value = todayIso;
         document.getElementById("eq-condition").value = "Laik Pakai";
       }
 
@@ -2912,25 +2761,28 @@
     }
 
     function onEquipmentBranchChange() {
-      const id = document.getElementById("eq-id").value;
-      if (!id) {
-        const bCode = document.getElementById("eq-branch").value;
-        document.getElementById("eq-barcode").value = getNextBarcodeForBranch(bCode);
+      const eqId = document.getElementById("eq-id").value;
+      if (!eqId) {
+        const branchCode = document.getElementById("eq-branch").value;
+        document.getElementById("eq-barcode").value = getNextBarcodeForBranch(branchCode);
       }
     }
 
     function updateNextPmPreviewInForm() {
       const interval = parseInt(document.getElementById("eq-pm-interval").value, 10) || 6;
       const lastMaint = document.getElementById("eq-last-maint").value;
-      const nextDate = addMonthsISO(lastMaint, interval);
-      document.getElementById("eq-next-pm-preview").textContent = `Jadwal PM Berikutnya: ${formatDateID(nextDate)}`;
+      const nextStr = addMonthsToDateStr(lastMaint, interval);
+      const previewEl = document.getElementById("eq-next-pm-preview");
+      if (previewEl) {
+        previewEl.textContent = `Jadwal PM Berikutnya: ${formatDisplayDate(nextStr)}`;
+      }
     }
 
     function saveEquipmentForm(event) {
       event.preventDefault();
       if (!requireAdminAction()) return;
 
-      const id = document.getElementById("eq-id").value;
+      const eqId = document.getElementById("eq-id").value;
       const branchCode = document.getElementById("eq-branch").value;
       const room = document.getElementById("eq-room").value.trim();
       const name = document.getElementById("eq-name").value.trim();
@@ -2944,18 +2796,11 @@
       const lastCalibration = document.getElementById("eq-last-cal").value;
       const condition = document.getElementById("eq-condition").value;
 
-      const duplicate = appState.equipments.find(
-        (item) => item.id !== id && String(item.barcode).toUpperCase() === barcode
-      );
-      if (duplicate) {
-        showToast(`Kode barcode "${barcode}" sudah dipakai oleh ${duplicate.name}.`, "error");
-        return;
-      }
-
-      if (id) {
-        const eq = appState.equipments.find((item) => item.id === id);
-        if (eq) {
-          Object.assign(eq, {
+      if (eqId) {
+        const idx = appState.equipments.findIndex((item) => item.id === eqId);
+        if (idx !== -1) {
+          appState.equipments[idx] = {
+            ...appState.equipments[idx],
             branchCode,
             room,
             name,
@@ -2968,9 +2813,9 @@
             lastMaintenance,
             lastCalibration,
             condition
-          });
-          showToast(`Data "${name}" berhasil diperbarui.`, "success");
+          };
         }
+        showToast(`Data "${name}" berhasil diperbarui.`, "success");
       } else {
         appState.equipments.unshift({
           id: "eq-" + Date.now(),
@@ -2979,9 +2824,9 @@
           name,
           brand,
           type,
+          barcode,
           serialNumber,
           assetCode,
-          barcode,
           pmIntervalMonths,
           lastMaintenance,
           lastCalibration,
@@ -2992,15 +2837,15 @@
               date: lastMaintenance,
               type: "Preventive Maintenance (PM)",
               periodMonths: pmIntervalMonths,
-              notes: `Registrasi unit baru ke inventaris ${branchCode} (Siklus PM ${pmIntervalMonths} Bulan).`,
-              technician: appState.profile.name || currentUser.fullName,
-              conditionAfter: condition,
+              condition,
+              notes: "Registrasi awal unit inventaris alat kesehatan",
+              technician: appState.profile?.name || "ATEM Vitu DigiLab",
               photos: []
             }
           ],
           transfers: []
         });
-        showToast(`Unit baru "${name}" (${barcode}) berhasil ditambahkan!`, "success");
+        showToast(`Unit "${name}" (${barcode}) berhasil ditambahkan.`, "success");
       }
 
       saveAppState();
@@ -3008,126 +2853,92 @@
       renderDashboard();
     }
 
-    function deleteEquipment(equipmentId) {
+    function deleteEquipment(eqId) {
       if (!requireAdminAction()) return;
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      const eq = appState.equipments.find((item) => item.id === eqId);
       if (!eq) return;
 
       openConfirmModal(
         "Hapus Unit Alat Kesehatan?",
-        `Apakah Anda yakin ingin menghapus unit "${eq.name}" (${eq.barcode}) beserta seluruh riwayat lognya?`,
+        `Yakin ingin menghapus "${eq.name}" (${eq.barcode}) beserta seluruh riwayat log-nya secara permanen?`,
         () => {
-          appState.equipments = appState.equipments.filter((item) => item.id !== equipmentId);
-          saveAppState();
+          appState.equipments = appState.equipments.filter((item) => item.id !== eqId);
+          saveAppState({ deletedEquipmentIds: [eqId] });
           renderDashboard();
           showToast(`Unit "${eq.name}" telah dihapus.`, "info");
         },
-        { variant: "danger", okLabel: "Ya, Hapus Unit" }
+        { okLabel: "Ya, Hapus Unit", danger: true }
       );
     }
 
-    // ==================== 8. LOG MAINTENANCE, FOTO BUKTI & RIWAYAT ====================
-    function openLogModal(equipmentId, initialTab = "MAINT") {
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
+    // ==================== 7. LOG MAINTENANCE, UPLOAD FOTO BUKTI & HAPUS LOG ====================
+    function openLogModal(eqId, initialTab = "MAINT") {
+      const eq = appState.equipments.find((item) => item.id === eqId);
       if (!eq) return;
 
+      pendingLogPhotos = [];
       document.getElementById("log-eq-id").value = eq.id;
-      document.getElementById("log-modal-title").textContent = `Log Maintenance & Kalibrasi — ${eq.name}`;
-      document.getElementById("log-modal-subtitle").textContent = `Barcode: ${eq.barcode} • ${eq.branchCode} (${eq.room || "-"})`;
+      document.getElementById("log-modal-title").textContent = `${eq.name} (${eq.barcode})`;
+      document.getElementById("log-modal-subtitle").textContent =
+        `${eq.branchCode} • ${eq.room || "-"} • Merk: ${eq.brand || "-"} • Type: ${eq.type || "-"}`;
 
-      const pmInfo = getMaintenanceStatus(eq);
-      const calInfo = getCalibrationStatus(eq);
-
-      document.getElementById("log-eq-summary-card").innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="text-sm font-extrabold text-slate-900">${escapeHTML(eq.name)}</div>
-            <div class="text-slate-600 mt-0.5">
-              Merk: <strong>${escapeHTML(eq.brand)}</strong> • Type: <strong>${escapeHTML(eq.type)}</strong> •
-              SN: <strong>${escapeHTML(eq.serialNumber || "Tidak Ada / N/A")}</strong> •
-              Asset: <strong>${escapeHTML(eq.assetCode || "Belum Ada / N/A")}</strong>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg border text-[11px] font-extrabold ${pmInfo.badgeClass}">${escapeHTML(pmInfo.label)}</span>
-            <span class="px-2.5 py-1 rounded-lg border text-[11px] font-bold ${calInfo.badgeClass}">${escapeHTML(calInfo.label)}</span>
-            ${getConditionBadge(eq.condition)}
-          </div>
-        </div>
-      `;
-
-      const todayISO = new Date().toISOString().slice(0, 10);
-      document.getElementById("log-date").value = todayISO;
-      document.getElementById("log-type").value = "Preventive Maintenance (PM)";
+      const todayIso = new Date().toISOString().slice(0, 10);
+      document.getElementById("log-date").value = todayIso;
       document.getElementById("log-period-months").value = String(eq.pmIntervalMonths || 6);
       document.getElementById("log-condition").value = eq.condition || "Laik Pakai";
       document.getElementById("log-notes").value = "";
+      document.getElementById("log-technician").value = isAdminUser()
+        ? appState.profile?.name || "ATEM Vitu DigiLab"
+        : currentUser?.fullName || "Teknisi VDL";
+      document.getElementById("log-photo-input").value = "";
+      renderPendingLogPhotoPreviews();
 
-      const techInput = document.getElementById("log-technician");
-      techInput.value = isAdminUser()
-        ? appState.profile.name || currentUser.fullName
-        : `${currentUser.fullName} (@${currentUser.username})`;
-      techInput.readOnly = !isAdminUser();
-
-      pendingLogPhotos = [];
-      renderPendingLogPhotos();
-      renderMaintenanceHistoryList(eq);
-      renderTransferHistoryList(eq);
+      renderLogModalContent(eq);
       switchLogTab(initialTab);
-
       document.getElementById("log-modal").classList.remove("hidden");
       refreshIcons();
     }
 
     function closeLogModal() {
       document.getElementById("log-modal").classList.add("hidden");
+      pendingLogPhotos = [];
     }
 
     function switchLogTab(tab) {
-      const btnMaint = document.getElementById("tab-btn-maint");
-      const btnTransfer = document.getElementById("tab-btn-transfer");
-      const listMaint = document.getElementById("log-history-container");
-      const listTransfer = document.getElementById("transfer-history-container");
+      const maintBtn = document.getElementById("tab-btn-maint");
+      const trBtn = document.getElementById("tab-btn-transfer");
+      const maintBox = document.getElementById("log-history-container");
+      const trBox = document.getElementById("transfer-history-container");
 
       if (tab === "TRANSFER") {
-        btnTransfer.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-700 text-white";
-        btnMaint.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
-        listMaint.classList.add("hidden");
-        listTransfer.classList.remove("hidden");
+        trBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-900 text-white";
+        maintBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        trBox.classList.remove("hidden");
+        maintBox.classList.add("hidden");
       } else {
-        btnMaint.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white";
-        btnTransfer.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
-        listTransfer.classList.add("hidden");
-        listMaint.classList.remove("hidden");
+        maintBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white";
+        trBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        maintBox.classList.remove("hidden");
+        trBox.classList.add("hidden");
       }
     }
 
-    function compressImageToDataURL(file, maxDim = 900, quality = 0.72) {
+    function compressImageFileToDataURL(file, maxWidth = 720, quality = 0.65) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = function (e) {
+        reader.onload = (ev) => {
           const img = new Image();
-          img.onload = function () {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
-            }
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
             const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.onerror = reject;
-          img.src = e.target.result;
+          img.src = ev.target.result;
         };
         reader.onerror = reject;
         reader.readAsDataURL(file);
@@ -3136,52 +2947,49 @@
 
     async function handleLogPhotoUpload(event) {
       const files = Array.from(event.target.files || []);
-      if (!files.length) return;
+      if (files.length === 0) return;
 
       const remainingSlots = 3 - pendingLogPhotos.length;
       if (remainingSlots <= 0) {
         showToast("Maksimal 3 foto bukti per catatan log.", "warning");
-        event.target.value = "";
         return;
       }
 
-      const toProcess = files.slice(0, remainingSlots);
-      for (const f of toProcess) {
+      const selected = files.slice(0, remainingSlots);
+      for (const file of selected) {
         try {
-          const dataUrl = await compressImageToDataURL(f);
-          pendingLogPhotos.push({
-            name: f.name,
-            dataUrl
-          });
+          const dataUrl = await compressImageFileToDataURL(file);
+          pendingLogPhotos.push(dataUrl);
         } catch (err) {
-          showToast(`Gagal memproses foto ${f.name}`, "error");
+          showToast("Gagal memproses salah satu foto bukti.", "error");
         }
       }
 
       event.target.value = "";
-      renderPendingLogPhotos();
+      renderPendingLogPhotoPreviews();
     }
 
     function removePendingLogPhoto(index) {
       pendingLogPhotos.splice(index, 1);
-      renderPendingLogPhotos();
+      renderPendingLogPhotoPreviews();
     }
 
-    function renderPendingLogPhotos() {
+    function renderPendingLogPhotoPreviews() {
       const container = document.getElementById("log-photo-preview-list");
+      if (!container) return;
       if (pendingLogPhotos.length === 0) {
-        container.innerHTML = "";
+        container.innerHTML = `<span class="text-[11px] text-slate-400 italic">Belum ada foto bukti yang dipilih.</span>`;
         return;
       }
       container.innerHTML = pendingLogPhotos
         .map(
-          (p, idx) => `
-          <div class="relative w-20 h-20 rounded-xl border border-slate-300 overflow-hidden bg-slate-100 group">
-            <img src="${p.dataUrl}" alt="Preview Bukti" class="w-full h-full object-cover" />
+          (src, idx) => `
+          <div class="relative w-16 h-16 rounded-xl border border-slate-300 overflow-hidden bg-slate-100 group">
+            <img src="${src}" alt="Preview bukti ${idx + 1}" class="w-full h-full object-cover" />
             <button
               type="button"
               onclick="removePendingLogPhoto(${idx})"
-              class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow"
+              class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow"
               title="Hapus foto ini"
             >
               &times;
@@ -3192,14 +3000,161 @@
         .join("");
     }
 
-    function openPhotoLightbox(dataUrl, title) {
-      document.getElementById("lightbox-photo-img").src = dataUrl;
-      document.getElementById("lightbox-photo-title").textContent = title || "Bukti Foto Verifikasi Log";
+    function openPhotoLightbox(src, title = "Bukti Foto Verifikasi Log") {
+      document.getElementById("lightbox-photo-img").src = src;
+      document.getElementById("lightbox-photo-title").textContent = title;
       document.getElementById("photo-lightbox-modal").classList.remove("hidden");
     }
 
     function closePhotoLightbox() {
       document.getElementById("photo-lightbox-modal").classList.add("hidden");
+      document.getElementById("lightbox-photo-img").src = "";
+    }
+
+    function renderLogModalContent(eq) {
+      const pmInfo = getPmStatusInfo(eq);
+      const calInfo = getCalStatusInfo(eq);
+      const logs = Array.isArray(eq.logs) ? eq.logs : [];
+      const transfers = Array.isArray(eq.transfers) ? eq.transfers : [];
+
+      document.getElementById("tab-count-maint").textContent = logs.length;
+      document.getElementById("tab-count-transfer").textContent = transfers.length;
+
+      document.getElementById("log-eq-summary-card").innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">No. Serial &amp; Asset</div>
+            <div class="font-mono font-bold text-slate-800 mt-0.5">SN: ${escapeHTML(eq.serialNumber || "N/A")}</div>
+            <div class="font-mono text-slate-600">AST: ${escapeHTML(eq.assetCode || "N/A")}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Jadwal PM Berikutnya</div>
+            <div class="font-extrabold text-slate-900 mt-0.5">${formatDisplayDate(pmInfo.nextDateStr)}</div>
+            <div class="text-[11px] text-slate-600">Siklus ${eq.pmIntervalMonths || 6} Bulan</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Expired Kalibrasi</div>
+            <div class="font-extrabold text-slate-900 mt-0.5">${formatDisplayDate(calInfo.expDateStr)}</div>
+            <div class="text-[11px] text-slate-600">${escapeHTML(calInfo.label)}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Kondisi Terkini</div>
+            <div class="font-extrabold text-vdl-800 mt-0.5">${escapeHTML(eq.condition || "Laik Pakai")}</div>
+            <div class="text-[11px] text-slate-600">Total Mutasi: ${transfers.length}x</div>
+          </div>
+        </div>
+      `;
+
+      const admin = isAdminUser();
+      const maintContainer = document.getElementById("log-history-container");
+      if (logs.length === 0) {
+        maintContainer.innerHTML = `<div class="p-6 text-center text-slate-500 border border-dashed border-slate-200 rounded-2xl">Belum ada riwayat catatan maintenance/kalibrasi untuk alat ini.</div>`;
+      } else {
+        maintContainer.innerHTML = logs
+          .map((log) => {
+            const photos = Array.isArray(log.photos) ? log.photos : [];
+            const photosHtml =
+              photos.length > 0
+                ? `<div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-100">
+                    ${photos
+                      .map(
+                        (src, pIdx) => `
+                        <button
+                          type="button"
+                          onclick="openPhotoLightbox('${src}', 'Bukti Foto #${pIdx + 1} — ${escapeHTML(log.type)} (${formatDisplayDate(log.date)})')"
+                          class="w-14 h-14 rounded-lg border border-slate-300 overflow-hidden hover:ring-2 hover:ring-vdl-500 transition shrink-0"
+                          title="Klik untuk memperbesar foto bukti"
+                        >
+                          <img src="${src}" alt="Bukti ${pIdx + 1}" class="w-full h-full object-cover" />
+                        </button>
+                      `
+                      )
+                      .join("")}
+                  </div>`
+                : "";
+
+            return `
+              <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-vdl-50 text-vdl-900 border border-vdl-200 font-extrabold text-[11px]">
+                      ${escapeHTML(log.type)}
+                    </span>
+                    <span class="font-bold text-slate-700">${formatDisplayDate(log.date)}</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">
+                      Siklus ${log.periodMonths || eq.pmIntervalMonths || 6} Bln
+                    </span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[10px]">
+                      ${escapeHTML(log.condition)}
+                    </span>
+                  </div>
+
+                  ${
+                    admin
+                      ? `
+                        <button
+                          type="button"
+                          onclick="deleteMaintenanceLog('${escapeHTML(eq.id)}', '${escapeHTML(log.id)}')"
+                          class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] inline-flex items-center gap-1"
+                          title="Hapus catatan log ini"
+                        >
+                          <i data-lucide="trash-2" class="w-3 h-3"></i>
+                          <span>Hapus</span>
+                        </button>
+                      `
+                      : ""
+                  }
+                </div>
+                <p class="text-slate-800 font-medium">${escapeHTML(log.notes)}</p>
+                <div class="text-[11px] text-slate-500">Petugas: <strong class="text-slate-700">${escapeHTML(log.technician)}</strong></div>
+                ${photosHtml}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      const trContainer = document.getElementById("transfer-history-container");
+      if (transfers.length === 0) {
+        trContainer.innerHTML = `<div class="p-6 text-center text-slate-500 border border-dashed border-slate-200 rounded-2xl">Alat ini belum pernah dipindahkan ke ruangan atau cabang lain.</div>`;
+      } else {
+        trContainer.innerHTML = transfers
+          .map(
+            (tr) => `
+            <div class="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 font-extrabold text-[11px]">
+                    ${escapeHTML(tr.fromBranch)} (${escapeHTML(tr.fromRoom)}) &rarr; ${escapeHTML(tr.toBranch)} (${escapeHTML(tr.toRoom)})
+                  </span>
+                  <span class="font-bold text-slate-700">${formatDisplayDate(tr.date)}</span>
+                </div>
+                ${
+                  admin
+                    ? `
+                      <button
+                        type="button"
+                        onclick="deleteTransferLog('${escapeHTML(eq.id)}', '${escapeHTML(tr.id)}')"
+                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] inline-flex items-center gap-1"
+                      >
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        <span>Hapus</span>
+                      </button>
+                    `
+                    : ""
+                }
+              </div>
+              <p class="text-slate-800 font-medium">Berita Acara: ${escapeHTML(tr.reason)}</p>
+              <div class="text-[11px] text-slate-600">
+                Barcode: <span class="font-mono font-bold">${escapeHTML(tr.oldBarcode)}</span> &rarr; <span class="font-mono font-bold">${escapeHTML(tr.newBarcode)}</span> • PIC: <strong>${escapeHTML(tr.pic)}</strong>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      refreshIcons();
     }
 
     function saveMaintenanceLog(event) {
@@ -3211,7 +3166,7 @@
       const date = document.getElementById("log-date").value;
       const type = document.getElementById("log-type").value;
       const periodMonths = parseInt(document.getElementById("log-period-months").value, 10) || 6;
-      const conditionAfter = document.getElementById("log-condition").value;
+      const condition = document.getElementById("log-condition").value;
       const notes = document.getElementById("log-notes").value.trim();
       const technician = document.getElementById("log-technician").value.trim();
 
@@ -3221,215 +3176,100 @@
         date,
         type,
         periodMonths,
+        condition,
         notes,
         technician,
-        conditionAfter,
-        photos: pendingLogPhotos.map((p) => p.dataUrl)
+        photos: [...pendingLogPhotos]
       });
 
       eq.pmIntervalMonths = periodMonths;
-      eq.condition = conditionAfter;
-      if (!eq.lastMaintenance || date >= eq.lastMaintenance) {
-        eq.lastMaintenance = date;
-      }
+      eq.lastMaintenance = date;
+      eq.condition = condition;
       if (type.toLowerCase().includes("kalibrasi")) {
-        if (!eq.lastCalibration || date >= eq.lastCalibration) {
-          eq.lastCalibration = date;
-        }
+        eq.lastCalibration = date;
       }
 
+      pendingLogPhotos = [];
+      document.getElementById("log-notes").value = "";
+      renderPendingLogPhotoPreviews();
+
       saveAppState();
-      openLogModal(eq.id, "MAINT");
+      renderLogModalContent(eq);
       renderDashboard();
       showToast("Catatan log maintenance & bukti berhasil disimpan!", "success");
     }
 
-    function renderMaintenanceHistoryList(eq) {
-      const logs = Array.isArray(eq.logs) ? eq.logs : [];
-      document.getElementById("tab-count-maint").textContent = logs.length;
-      const container = document.getElementById("log-history-container");
-
-      if (logs.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Belum ada riwayat catatan maintenance pada unit ini.</div>`;
-        return;
-      }
-
-      container.innerHTML = logs
-        .map((log) => {
-          const photos = Array.isArray(log.photos) ? log.photos : [];
-          const photoThumbsHTML =
-            photos.length > 0
-              ? `<div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-                  <span class="text-[10.5px] font-bold text-slate-500">Bukti Foto (${photos.length}):</span>
-                  ${photos
-                    .map(
-                      (src, i) => `
-                    <button
-                      type="button"
-                      onclick="openPhotoLightbox('${src}', 'Bukti Log ${formatDateID(log.date)} — Foto ${i + 1}')"
-                      class="w-14 h-14 rounded-lg border border-slate-300 overflow-hidden hover:ring-2 hover:ring-vdl-500 transition"
-                    >
-                      <img src="${src}" alt="Bukti Foto" class="w-full h-full object-cover" />
-                    </button>
-                  `
-                    )
-                    .join("")}
-                </div>`
-              : "";
-
-          return `
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[11px]">${formatDateID(log.date)}</span>
-                  <span class="px-2 py-0.5 rounded-md bg-sky-50 text-vdl-800 border border-sky-200 font-bold text-[11px]">${escapeHTML(log.type)}</span>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[10.5px]">Periode ${log.periodMonths || eq.pmIntervalMonths || 6} Bln</span>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  ${getConditionBadge(log.conditionAfter || eq.condition)}
-                  ${
-                    isAdminUser()
-                      ? `<button
-                    type="button"
-                    onclick="deleteMaintenanceLog('${escapeHTML(eq.id)}', '${escapeHTML(log.id)}')"
-                    class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition inline-flex items-center gap-1"
-                    title="Hapus catatan log ini (Khusus Admin)"
-                  >
-                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                    <span>Hapus</span>
-                  </button>`
-                      : ""
-                  }
-                </div>
-              </div>
-              <p class="text-slate-700 leading-relaxed">${escapeHTML(log.notes)}</p>
-              <div class="text-[11px] text-slate-500">Petugas: <strong class="text-slate-700">${escapeHTML(log.technician || "-")}</strong></div>
-              ${photoThumbsHTML}
-            </div>
-          `;
-        })
-        .join("");
-    }
-
-    function renderTransferHistoryList(eq) {
-      const transfers = Array.isArray(eq.transfers) ? eq.transfers : [];
-      document.getElementById("tab-count-transfer").textContent = transfers.length;
-      const container = document.getElementById("transfer-history-container");
-
-      if (transfers.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Unit ini belum pernah dipindahkan ke lokasi / branch lain.</div>`;
-        return;
-      }
-
-      container.innerHTML = transfers
-        .map(
-          (tr) => `
-          <div class="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md bg-indigo-900 text-white font-bold text-[11px]">${formatDateID(tr.date)}</span>
-                <span class="font-extrabold text-indigo-950">${escapeHTML(tr.fromBranch)} (${escapeHTML(tr.fromRoom)}) → ${escapeHTML(tr.toBranch)} (${escapeHTML(tr.toRoom)})</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="font-mono text-[10.5px] font-bold text-slate-600">
-                  Barcode: ${escapeHTML(tr.oldBarcode)} ${tr.oldBarcode !== tr.newBarcode ? `→ <strong class="text-indigo-700">${escapeHTML(tr.newBarcode)}</strong>` : "(Tetap)"}
-                </span>
-                ${
-                  isAdminUser()
-                    ? `<button
-                  type="button"
-                  onclick="deleteTransferLog('${escapeHTML(eq.id)}', '${escapeHTML(tr.id)}')"
-                  class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition inline-flex items-center gap-1"
-                  title="Hapus catatan riwayat mutasi ini (Khusus Admin)"
-                >
-                  <i data-lucide="trash-2" class="w-3 h-3"></i>
-                  <span>Hapus</span>
-                </button>`
-                    : ""
-                }
-              </div>
-            </div>
-            <p class="text-slate-700">${escapeHTML(tr.reason)}</p>
-            <div class="text-[11px] text-slate-500">PIC / ATEM: <strong class="text-slate-700">${escapeHTML(tr.pic || "-")}</strong></div>
-          </div>
-        `
-        )
-        .join("");
-    }
-
-    function deleteMaintenanceLog(equipmentId, logId) {
+    function deleteMaintenanceLog(eqId, logId) {
       if (!requireAdminAction()) return;
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
-      if (!eq || !Array.isArray(eq.logs)) return;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
 
       openConfirmModal(
         "Hapus Catatan Log Maintenance?",
-        "Apakah Anda yakin ingin menghapus catatan log maintenance ini? Tindakan ini tidak dapat dibatalkan.",
+        "Yakin ingin menghapus catatan riwayat maintenance ini?",
         () => {
-          eq.logs = eq.logs.filter((l) => l.id !== logId);
+          eq.logs = (eq.logs || []).filter((l) => l.id !== logId);
           saveAppState();
-          renderMaintenanceHistoryList(eq);
+          renderLogModalContent(eq);
           renderDashboard();
-          refreshIcons();
-          showToast("Catatan log maintenance telah dihapus.", "info");
+          showToast("Catatan log berhasil dihapus.", "info");
         },
-        { variant: "danger", okLabel: "Ya, Hapus Log" }
+        { okLabel: "Ya, Hapus Log", danger: true }
       );
     }
 
-    function deleteTransferLog(equipmentId, transferId) {
+    function deleteTransferLog(eqId, transferId) {
       if (!requireAdminAction()) return;
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
-      if (!eq || !Array.isArray(eq.transfers)) return;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
 
       openConfirmModal(
-        "Hapus Catatan Riwayat Mutasi?",
-        "Apakah Anda yakin ingin menghapus catatan riwayat perpindahan lokasi ini?",
+        "Hapus Riwayat Mutasi Lokasi?",
+        "Yakin ingin menghapus catatan riwayat perpindahan lokasi ini?",
         () => {
-          eq.transfers = eq.transfers.filter((t) => t.id !== transferId);
+          eq.transfers = (eq.transfers || []).filter((t) => t.id !== transferId);
           saveAppState();
-          renderTransferHistoryList(eq);
+          renderLogModalContent(eq);
           renderDashboard();
-          refreshIcons();
-          showToast("Catatan riwayat mutasi telah dihapus.", "info");
+          showToast("Catatan mutasi berhasil dihapus.", "info");
         },
-        { variant: "danger", okLabel: "Ya, Hapus Mutasi" }
+        { okLabel: "Ya, Hapus Riwayat", danger: true }
       );
     }
 
-    // ==================== 9. MUTASI / PINDAH LOKASI ASET (ADMIN ONLY) ====================
-    function openTransferModalFromLog() {
-      const eqId = document.getElementById("log-eq-id").value;
-      closeLogModal();
-      openTransferModal(eqId);
-    }
-
-    function openTransferModal(equipmentId) {
+    // ==================== 8. MODAL MUTASI / PINDAH LOKASI ====================
+    function openTransferModal(eqId) {
       if (!requireAdminAction()) return;
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
+      const eq = appState.equipments.find((item) => item.id === eqId);
       if (!eq) return;
 
       document.getElementById("tr-eq-id").value = eq.id;
-      document.getElementById("tr-eq-name").textContent = `${eq.name} (${eq.brand} — ${eq.type})`;
-      const originBranchObj = appState.branches.find((b) => b.code === eq.branchCode);
-      document.getElementById("tr-origin-info").textContent = `${eq.branchCode} (${originBranchObj ? originBranchObj.name : eq.branchCode}) • Ruangan: ${eq.room || "-"} • Barcode: ${eq.barcode}`;
+      document.getElementById("tr-eq-name").textContent = `${eq.name} (${eq.barcode})`;
+      document.getElementById("tr-origin-info").textContent = `${eq.branchCode} — Ruangan: ${eq.room || "-"}`;
 
-      const destSelect = document.getElementById("tr-dest-branch");
-      destSelect.innerHTML = appState.branches
+      const destSel = document.getElementById("tr-dest-branch");
+      destSel.innerHTML = appState.branches
         .map((b) => `<option value="${escapeHTML(b.code)}">${escapeHTML(b.code)} — ${escapeHTML(b.name)}</option>`)
         .join("");
-      const otherBranch = appState.branches.find((b) => b.code !== eq.branchCode);
-      destSelect.value = otherBranch ? otherBranch.code : eq.branchCode;
 
-      document.getElementById("tr-dest-room").value = eq.room || "";
+      const otherBranch = appState.branches.find((b) => b.code !== eq.branchCode);
+      if (otherBranch) destSel.value = otherBranch.code;
+
+      document.getElementById("tr-dest-room").value = "";
       document.getElementById("tr-date").value = new Date().toISOString().slice(0, 10);
       document.getElementById("tr-barcode-mode").value = "KEEP";
       document.getElementById("tr-reason").value = "";
-      document.getElementById("tr-pic").value = appState.profile.name || currentUser.fullName;
+      document.getElementById("tr-pic").value = appState.profile?.name || "ATEM Vitu DigiLab";
 
       updateTransferPreview();
       document.getElementById("transfer-modal").classList.remove("hidden");
       refreshIcons();
+    }
+
+    function openTransferModalFromLog() {
+      const eqId = document.getElementById("log-eq-id").value;
+      closeLogModal();
+      if (eqId) openTransferModal(eqId);
     }
 
     function closeTransferModal() {
@@ -3442,15 +3282,15 @@
       if (!eq) return;
 
       const destBranch = document.getElementById("tr-dest-branch").value;
-      const destRoom = document.getElementById("tr-dest-room").value.trim() || "-";
+      const destRoom = document.getElementById("tr-dest-room").value.trim() || "(Ruangan Tujuan)";
       const mode = document.getElementById("tr-barcode-mode").value;
-      const nextCode = mode === "REGENERATE" && destBranch !== eq.branchCode ? getNextBarcodeForBranch(destBranch) : eq.barcode;
+      const previewCode =
+        mode === "REGENERATE" && destBranch !== eq.branchCode
+          ? getNextBarcodeForBranch(destBranch)
+          : eq.barcode;
 
-      document.getElementById("tr-preview-box").innerHTML = `
-        Rute Mutasi: <strong>${escapeHTML(eq.branchCode)} (${escapeHTML(eq.room || "-")})</strong> &rarr;
-        <strong>${escapeHTML(destBranch)} (${escapeHTML(destRoom)})</strong><br/>
-        Kode Barcode Setelah Mutasi: <span class="font-mono font-extrabold">${escapeHTML(nextCode)}</span>
-      `;
+      document.getElementById("tr-preview-box").innerHTML =
+        `Rute Mutasi: <strong>${escapeHTML(eq.branchCode)} (${escapeHTML(eq.room || "-")})</strong> &rarr; <strong>${escapeHTML(destBranch)} (${escapeHTML(destRoom)})</strong> • Barcode setelah mutasi: <span class="font-mono font-extrabold">${escapeHTML(previewCode)}</span>`;
     }
 
     function executeAssetTransfer(event) {
@@ -3499,59 +3339,75 @@
       saveAppState();
       closeTransferModal();
       renderDashboard();
-      showToast(`Mutasi "${eq.name}" ke ${destBranch} berhasil dicatat!`, "success");
+      showToast(`Mutasi "${eq.name}" ke ${destBranch} (${destRoom}) berhasil dicatat!`, "success");
     }
 
     // ==================== 10. STIKER BARCODE THERMAL 203 DPI & VECTOR PDF ====================
-    function getThermalDimensions(preset, customWId = "thermal-custom-w", customHId = "thermal-custom-h") {
+    function getThermalDimensions(preset) {
+      if (preset === "60x40") return { w: 60, h: 40 };
+      if (preset === "50x30") return { w: 50, h: 30 };
+      if (preset === "100x50") return { w: 100, h: 50 };
       if (preset === "custom") {
-        const w = Math.min(108, Math.max(30, Number(document.getElementById(customWId)?.value || 70)));
-        const h = Math.min(150, Math.max(20, Number(document.getElementById(customHId)?.value || 50)));
+        const w = Math.min(108, Math.max(30, parseInt(document.getElementById("thermal-custom-w")?.value, 10) || 70));
+        const h = Math.min(150, Math.max(20, parseInt(document.getElementById("thermal-custom-h")?.value, 10) || 50));
         return { w, h };
       }
-      const [w, h] = preset.split("x").map(Number);
-      return { w: w || 70, h: h || 50 };
+      return { w: 70, h: 50 };
     }
 
-    function buildThermalStickerHTML(eq, wMm, hMm, codeFormat = "SHORT", boldMode = "BOLD") {
-      const bObj = appState.branches.find((b) => b.code === eq.branchCode);
-      const branchTitle = bObj ? bObj.name : eq.branchCode;
-      const codeStr = codeFormat === "LONG" ? toLongBarcode(eq.barcode, eq.branchCode) : toShortBarcode(eq.barcode, eq.branchCode);
-      const calInfo = getCalibrationStatus(eq);
-      const isCompact = hMm <= 35;
-      const barHeightPx = isCompact ? 28 : 40;
-      const strokeHeavy = boldMode === "HEAVY";
+    function buildThermalStickerHTML(eq, options = {}) {
+      const preset = options.preset || "70x50";
+      const codeFormat = options.codeFormat || "SHORT";
+      const boldMode = options.boldMode || "BOLD";
+      const forPrint = Boolean(options.forPrint);
+      const { w, h } = getThermalDimensions(preset);
+
+      const codeStr =
+        codeFormat === "LONG"
+          ? toLongBarcode(eq.barcode, eq.branchCode)
+          : toShortBarcode(eq.barcode, eq.branchCode);
+
+      const isCompact = w <= 55 || h <= 35;
+      const isHeavy = boldMode === "HEAVY";
+      const borderPx = isHeavy ? "2.2px" : "1.6px";
+      const padMm = isCompact ? "1.6mm" : "2.4mm";
+      const headerFont = isCompact ? "7pt" : "8.5pt";
+      const titleFont = isCompact ? "7.8pt" : "9.5pt";
+      const metaFont = isCompact ? "6.2pt" : "7.5pt";
+      const codeFont = isCompact ? "8.5pt" : "10.5pt";
+
+      const snText = eq.serialNumber ? `SN: ${escapeHTML(eq.serialNumber)}` : "SN: -";
+      const assetText = eq.assetCode ? `AST: ${escapeHTML(eq.assetCode)}` : "";
+      const subMeta = [
+        `${escapeHTML(eq.brand || "-")} • ${escapeHTML(eq.type || "-")}`,
+        assetText ? `${snText} | ${assetText}` : snText
+      ].join("<br/>");
+
+      const svgHtml = renderBarcodeSVG(codeStr, isCompact ? 34 : 44, 10, true);
+      const pageClass = forPrint ? "thermal-page-label" : "";
 
       return `
-        <div style="width:${wMm}mm;height:${hMm}mm;padding:2.2mm 2.8mm;box-sizing:border-box;background:#ffffff;color:#000000;font-family:'Plus Jakarta Sans',Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between;border:1.5pt solid #000000;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5pt solid #000000;padding-bottom:1mm;">
-            <div>
-              <div style="font-size:${isCompact ? "7pt" : "8.5pt"};font-weight:900;letter-spacing:0.3pt;line-height:1.1;color:#000000;">VITU DIGILAB (VDL)</div>
-              <div style="font-size:${isCompact ? "5.8pt" : "6.8pt"};font-weight:800;line-height:1.1;color:#000000;">${escapeHTML(branchTitle)} • ATEM</div>
+        <div class="${pageClass}" style="width:${w}mm;height:${h}mm;box-sizing:border-box;padding:${padMm};background:#ffffff;color:#000000;font-family:'Plus Jakarta Sans',Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+          <div style="width:100%;height:100%;box-sizing:border-box;border:${borderPx} solid #000000;padding:${isCompact ? "1.2mm" : "1.8mm"};display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:${borderPx} solid #000000;padding-bottom:0.8mm;gap:1mm;">
+              <span style="font-size:${headerFont};font-weight:900;letter-spacing:0.3px;white-space:nowrap;">VITU DIGILAB (VDL)</span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:${headerFont};font-weight:900;background:#000000;color:#ffffff;padding:0.2mm 1.2mm;white-space:nowrap;">${escapeHTML(eq.branchCode)}</span>
             </div>
-            <div style="background:#000000;color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:${isCompact ? "6.8pt" : "8pt"};font-weight:900;padding:0.7mm 1.8mm;border-radius:1mm;">
-              ${escapeHTML(eq.branchCode)}
-            </div>
-          </div>
 
-          <div style="margin:0.8mm 0;">
-            <div style="font-size:${isCompact ? "7.5pt" : "9.5pt"};font-weight:900;line-height:1.15;color:#000000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              ${escapeHTML(eq.name)}
+            <div style="margin-top:0.8mm;overflow:hidden;">
+              <div style="font-size:${titleFont};font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${escapeHTML(eq.name)}
+              </div>
+              <div style="font-size:${metaFont};font-weight:${isHeavy ? "800" : "700"};line-height:1.2;margin-top:0.4mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${subMeta}
+              </div>
             </div>
-            <div style="font-size:${isCompact ? "6.2pt" : "7.5pt"};font-weight:${strokeHeavy ? "900" : "800"};line-height:1.15;color:#000000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              ${escapeHTML(eq.brand)} — ${escapeHTML(eq.type)}
-            </div>
-            <div style="display:flex;justify-content:space-between;font-size:${isCompact ? "5.6pt" : "6.6pt"};font-weight:800;margin-top:0.6mm;color:#000000;">
-              <span>SN: ${escapeHTML(eq.serialNumber || "N/A")}</span>
-              <span>Exp Kal: ${formatDateID(calInfo.expDate)}</span>
-            </div>
-          </div>
 
-          <div style="text-align:center;padding-top:0.5mm;">
-            <div style="padding:0 1.5mm;background:#ffffff;">
-              ${renderBarcodeSVG(codeStr, barHeightPx, 10)}
+            <div style="flex:1;min-height:0;margin-top:0.8mm;margin-bottom:0.4mm;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              ${svgHtml}
             </div>
-            <div style="font-family:'JetBrains Mono',monospace;font-size:${isCompact ? "8pt" : "10pt"};font-weight:900;letter-spacing:1.2pt;margin-top:0.5mm;line-height:1;color:#000000;">
+
+            <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:${codeFont};font-weight:900;letter-spacing:1.2px;line-height:1;padding-top:0.3mm;">
               ${escapeHTML(codeStr)}
             </div>
           </div>
@@ -3559,17 +3415,92 @@
       `;
     }
 
-    function openStickerModal(equipmentId) {
-      const eq = appState.equipments.find((item) => item.id === equipmentId);
+    function drawVectorThermalLabelOnPDF(doc, eq, wMm, hMm, codeFormat) {
+      const codeStr =
+        codeFormat === "LONG"
+          ? toLongBarcode(eq.barcode, eq.branchCode)
+          : toShortBarcode(eq.barcode, eq.branchCode);
+      const isCompact = wMm <= 55 || hMm <= 35;
+      const margin = isCompact ? 1.8 : 2.5;
+      const innerW = wMm - margin * 2;
+      const innerH = hMm - margin * 2;
+
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, wMm, hMm, "F");
+
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.45);
+      doc.rect(margin, margin, innerW, innerH);
+
+      // Header VDL & Branch
+      const headerY = margin + (isCompact ? 3.4 : 4.4);
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(isCompact ? 6.8 : 8.5);
+      doc.text("VITU DIGILAB (VDL)", margin + 1.5, headerY);
+
+      doc.setFont("courier", "bold");
+      doc.text(String(eq.branchCode || "VDL"), wMm - margin - 1.5, headerY, { align: "right" });
+
+      const lineY = headerY + 1.3;
+      doc.setLineWidth(0.35);
+      doc.line(margin, lineY, wMm - margin, lineY);
+
+      // Nama Alat & Spesifikasi
+      const titleY = lineY + (isCompact ? 3.2 : 4.2);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(isCompact ? 7.5 : 9.2);
+      const cleanName = String(eq.name || "").slice(0, isCompact ? 28 : 36);
+      doc.text(cleanName, margin + 1.5, titleY);
+
+      const metaY = titleY + (isCompact ? 2.8 : 3.5);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(isCompact ? 6.0 : 7.2);
+      const metaLine = `${eq.brand || "-"} | ${eq.type || "-"} | SN: ${eq.serialNumber || "-"}`.slice(0, isCompact ? 34 : 44);
+      doc.text(metaLine, margin + 1.5, metaY);
+
+      // Gambar Vektor Batang Code 128
+      const modules = encodeCode128(codeStr);
+      const quiet = 10;
+      const totalMods = modules.length + quiet * 2;
+      const barAreaW = innerW - 4;
+      const modW = barAreaW / totalMods;
+      const barStartX = margin + 2;
+      const barY = metaY + (isCompact ? 1.8 : 2.5);
+      const footerReserve = isCompact ? 5.2 : 6.8;
+      const barH = Math.max(6, hMm - margin - footerReserve - barY);
+
+      doc.setFillColor(0, 0, 0);
+      let idx = 0;
+      while (idx < modules.length) {
+        if (modules[idx] === 1) {
+          let run = 1;
+          while (idx + run < modules.length && modules[idx + run] === 1) run++;
+          doc.rect(barStartX + (idx + quiet) * modW, barY, run * modW, barH, "F");
+          idx += run;
+        } else {
+          idx++;
+        }
+      }
+
+      // Teks kode barcode di bawah batang
+      doc.setFont("courier", "bold");
+      doc.setFontSize(isCompact ? 8.2 : 10.2);
+      doc.text(codeStr, wMm / 2, barY + barH + (isCompact ? 3.0 : 3.8), { align: "center" });
+    }
+
+    function openStickerModal(eqId) {
+      const eq = appState.equipments.find((item) => item.id === eqId);
       if (!eq) return;
       activeStickerEqId = eq.id;
-      updateStickerPreview();
       document.getElementById("sticker-modal").classList.remove("hidden");
+      updateStickerPreview();
       refreshIcons();
     }
 
     function closeStickerModal() {
       document.getElementById("sticker-modal").classList.add("hidden");
+      activeStickerEqId = null;
     }
 
     function updateStickerPreview() {
@@ -3577,116 +3508,51 @@
       if (!eq) return;
 
       const preset = document.getElementById("thermal-size-preset").value;
-      document.getElementById("thermal-custom-dims").classList.toggle("hidden", preset !== "custom");
-
-      const { w, h } = getThermalDimensions(preset);
       const codeFormat = document.getElementById("thermal-code-format").value;
       const boldMode = document.getElementById("thermal-bold-mode").value;
 
+      const customWrap = document.getElementById("thermal-custom-dims");
+      if (customWrap) {
+        customWrap.classList.toggle("hidden", preset !== "custom");
+      }
+
+      const { w, h } = getThermalDimensions(preset);
       const previewBox = document.getElementById("sticker-preview-box");
-      previewBox.innerHTML = buildThermalStickerHTML(eq, w, h, codeFormat, boldMode);
-      document.getElementById("sticker-dim-caption").textContent = `Pratinjau ${w} × ${h} mm • Pure Black #000000 (203 DPI Ready)`;
+      previewBox.innerHTML = buildThermalStickerHTML(eq, {
+        preset,
+        codeFormat,
+        boldMode,
+        forPrint: false
+      });
+
+      const caption = document.getElementById("sticker-dim-caption");
+      if (caption) {
+        caption.textContent = `Pratinjau ${w} × ${h} mm • Pure Black #000000 (203 DPI)`;
+      }
     }
 
     function copyBarcodeText() {
       const eq = appState.equipments.find((item) => item.id === activeStickerEqId);
       if (!eq) return;
       const codeFormat = document.getElementById("thermal-code-format").value;
-      const codeStr = codeFormat === "LONG" ? toLongBarcode(eq.barcode, eq.branchCode) : toShortBarcode(eq.barcode, eq.branchCode);
-      navigator.clipboard?.writeText(codeStr);
-      showToast(`Kode barcode "${codeStr}" disalin ke clipboard!`, "success");
-    }
+      const codeStr =
+        codeFormat === "LONG"
+          ? toLongBarcode(eq.barcode, eq.branchCode)
+          : toShortBarcode(eq.barcode, eq.branchCode);
 
-    function drawVectorThermalLabelOnPDF(doc, eq, wMm, hMm, codeFormat) {
-      const bObj = appState.branches.find((b) => b.code === eq.branchCode);
-      const branchTitle = bObj ? bObj.name : eq.branchCode;
-      const codeStr = codeFormat === "LONG" ? toLongBarcode(eq.barcode, eq.branchCode) : toShortBarcode(eq.barcode, eq.branchCode);
-      const calInfo = getCalibrationStatus(eq);
-      const isCompact = hMm <= 35;
-
-      doc.setFillColor(255, 255, 255);
-      doc.rect(0, 0, wMm, hMm, "F");
-
-      // Border luar hitam solid
-      doc.setDrawColor(0, 0, 0);
-      doc.setLineWidth(0.45);
-      doc.rect(1.2, 1.2, wMm - 2.4, hMm - 2.4);
-
-      // Header
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(isCompact ? 7.5 : 9);
-      doc.text("VITU DIGILAB (VDL)", 3, isCompact ? 4.5 : 5.5);
-
-      doc.setFontSize(isCompact ? 6 : 7);
-      doc.text(`${branchTitle} - ATEM`, 3, isCompact ? 7.2 : 8.5);
-
-      // Badge Branch kanan atas
-      const badgeW = 16;
-      const badgeH = isCompact ? 4.5 : 5.5;
-      doc.setFillColor(0, 0, 0);
-      doc.rect(wMm - badgeW - 2.8, 2.6, badgeW, badgeH, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("courier", "bold");
-      doc.setFontSize(isCompact ? 6.5 : 7.8);
-      doc.text(eq.branchCode, wMm - badgeW / 2 - 2.8, isCompact ? 5.6 : 6.3, { align: "center" });
-
-      // Garis pemisah header
-      const lineY = isCompact ? 8.5 : 10.2;
-      doc.setDrawColor(0, 0, 0);
-      doc.setLineWidth(0.4);
-      doc.line(2.8, lineY, wMm - 2.8, lineY);
-
-      // Detail Alat
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(isCompact ? 8 : 9.8);
-      const maxTitleW = wMm - 6;
-      const titleLines = doc.splitTextToSize(eq.name, maxTitleW);
-      doc.text(titleLines[0] || "", 3, lineY + (isCompact ? 3.5 : 4.5));
-
-      doc.setFontSize(isCompact ? 6.5 : 7.8);
-      doc.text(`${eq.brand} - ${eq.type}`.slice(0, 42), 3, lineY + (isCompact ? 6.5 : 8.3));
-
-      doc.setFontSize(isCompact ? 5.8 : 6.8);
-      doc.text(`SN: ${eq.serialNumber || "N/A"}`, 3, lineY + (isCompact ? 9.2 : 11.6));
-      doc.text(`Exp Kal: ${formatDateID(calInfo.expDate)}`, wMm - 3, lineY + (isCompact ? 9.2 : 11.6), { align: "right" });
-
-      // Vektor Barcode Code 128 dengan X-dimension kelipatan dot 203 DPI (0.375mm atau 0.25mm)
-      const modules = encodeCode128(codeStr);
-      const quietModules = 10;
-      const totalModules = modules.length + quietModules * 2;
-      const availW = wMm - 6;
-      let modW = 0.375; // 3 dots @ 203 DPI
-      if (totalModules * modW > availW) {
-        modW = 0.25; // 2 dots @ 203 DPI
+      const tempInput = document.createElement("textarea");
+      tempInput.value = codeStr;
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand("copy");
+        showToast(`Kode barcode "${codeStr}" berhasil disalin!`, "success");
+      } catch (err) {
+        showToast("Gagal menyalin kode barcode.", "error");
       }
-      if (totalModules * modW > availW) {
-        modW = availW / totalModules;
-      }
-
-      const barcodeActualW = totalModules * modW;
-      const startX = (wMm - barcodeActualW) / 2;
-      const barY = isCompact ? lineY + 10.5 : lineY + 13.5;
-      const barH = isCompact ? 7.5 : Math.max(10, hMm - barY - 6.5);
-
-      doc.setFillColor(0, 0, 0);
-      let i = 0;
-      while (i < modules.length) {
-        if (modules[i] === 1) {
-          let run = 1;
-          while (i + run < modules.length && modules[i + run] === 1) run++;
-          doc.rect(startX + (i + quietModules) * modW, barY, run * modW, barH, "F");
-          i += run;
-        } else {
-          i++;
-        }
-      }
-
-      // Teks kode barcode di bawah batang
-      doc.setFont("courier", "bold");
-      doc.setFontSize(isCompact ? 8.5 : 10.5);
-      doc.text(codeStr, wMm / 2, barY + barH + (isCompact ? 3.2 : 4), { align: "center" });
+      document.body.removeChild(tempInput);
     }
 
     function downloadSingleThermalPDF() {
@@ -3694,23 +3560,27 @@
       if (!eq) return;
 
       const preset = document.getElementById("thermal-size-preset").value;
-      const { w, h } = getThermalDimensions(preset);
       const codeFormat = document.getElementById("thermal-code-format").value;
-      const codeStr = codeFormat === "LONG" ? toLongBarcode(eq.barcode, eq.branchCode) : toShortBarcode(eq.barcode, eq.branchCode);
+      const { w, h } = getThermalDimensions(preset);
+      const codeStr =
+        codeFormat === "LONG"
+          ? toLongBarcode(eq.barcode, eq.branchCode)
+          : toShortBarcode(eq.barcode, eq.branchCode);
 
       openConfirmModal(
-        "Verifikasi Download PDF Stiker Thermal",
-        `Unduh file PDF ukuran stiker thermal (${w} × ${h} mm) untuk "${eq.name}" (${codeStr})?`,
+        "Download PDF Stiker Thermal?",
+        `Unduh file PDF stiker thermal ukuran ${w}×${h} mm untuk unit "${eq.name}" (${codeStr})?`,
         () => {
           const { jsPDF } = window.jspdf;
+          const orientation = w >= h ? "landscape" : "portrait";
           const doc = new jsPDF({
-            orientation: w >= h ? "landscape" : "portrait",
+            orientation,
             unit: "mm",
             format: [w, h]
           });
           drawVectorThermalLabelOnPDF(doc, eq, w, h, codeFormat);
           doc.save(`Stiker_Thermal_${codeStr}_${w}x${h}mm.pdf`);
-          showToast(`PDF Thermal ${codeStr} berhasil diunduh!`, "success");
+          showToast(`PDF stiker ${codeStr} berhasil diunduh.`, "success");
         },
         { okLabel: "Ya, Download PDF" }
       );
@@ -3721,40 +3591,60 @@
       if (!eq) return;
 
       const preset = document.getElementById("thermal-size-preset").value;
-      const { w, h } = getThermalDimensions(preset);
       const codeFormat = document.getElementById("thermal-code-format").value;
       const boldMode = document.getElementById("thermal-bold-mode").value;
+      const { w, h } = getThermalDimensions(preset);
 
-      document.getElementById("dynamic-thermal-page-style").textContent = `
-        @page { size: ${w}mm ${h}mm; margin: 0mm; }
-      `;
+      const pageStyle = document.getElementById("dynamic-thermal-page-style");
+      pageStyle.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
+
       const printArea = document.getElementById("thermal-print-area");
-      printArea.innerHTML = `<div class="thermal-page-label">${buildThermalStickerHTML(eq, w, h, codeFormat, boldMode)}</div>`;
-      window.print();
+      printArea.innerHTML = buildThermalStickerHTML(eq, {
+        preset,
+        codeFormat,
+        boldMode,
+        forPrint: true
+      });
+
+      setTimeout(() => {
+        window.print();
+      }, 120);
     }
 
-    // ==================== 11. BATCH STICKER PDF & PRINT ====================
+    // ==================== 11. BATCH CETAK & PDF STIKER THERMAL ====================
     function openBatchStickerModal() {
-      const filtered = getFilteredEquipments();
+      const list = getFilteredEquipments();
       const container = document.getElementById("batch-checklist-container");
       document.getElementById("batch-select-all").checked = true;
 
-      container.innerHTML = filtered
-        .map(
-          (eq) => `
-          <label class="flex items-center justify-between p-2.5 hover:bg-slate-50 cursor-pointer">
-            <div class="flex items-center gap-2.5">
-              <input type="checkbox" class="batch-eq-checkbox rounded border-slate-300 text-vdl-700" value="${escapeHTML(eq.id)}" checked onchange="updateBatchSelectedCount()" />
-              <div>
-                <div class="font-bold text-slate-900">${escapeHTML(eq.name)}</div>
-                <div class="text-[10.5px] text-slate-500">${escapeHTML(eq.branchCode)} • ${escapeHTML(eq.room || "-")}</div>
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-slate-500">Tidak ada unit pada filter saat ini.</div>`;
+      } else {
+        container.innerHTML = list
+          .map(
+            (eq) => `
+            <label class="flex items-center justify-between gap-3 p-2.5 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input
+                  type="checkbox"
+                  class="batch-eq-checkbox rounded border-slate-300 text-vdl-700"
+                  value="${escapeHTML(eq.id)}"
+                  checked
+                  onchange="updateBatchSelectedCount()"
+                />
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escapeHTML(eq.name)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHTML(eq.branchCode)} • ${escapeHTML(eq.room || "-")}</div>
+                </div>
               </div>
-            </div>
-            <span class="font-mono font-bold text-vdl-800">${escapeHTML(eq.barcode)}</span>
-          </label>
-        `
-        )
-        .join("");
+              <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 shrink-0">
+                ${escapeHTML(toShortBarcode(eq.barcode, eq.branchCode))}
+              </span>
+            </label>
+          `
+          )
+          .join("");
+      }
 
       updateBatchSelectedCount();
       document.getElementById("batch-sticker-modal").classList.remove("hidden");
@@ -3773,121 +3663,290 @@
     }
 
     function updateBatchSelectedCount() {
-      const count = document.querySelectorAll(".batch-eq-checkbox:checked").length;
-      document.getElementById("batch-selected-count").textContent = `${count} unit dipilih`;
+      const checkedCount = document.querySelectorAll(".batch-eq-checkbox:checked").length;
+      const label = document.getElementById("batch-selected-count");
+      if (label) label.textContent = `${checkedCount} unit dipilih`;
     }
 
-    function getBatchSelectedEquipments() {
-      const ids = Array.from(document.querySelectorAll(".batch-eq-checkbox:checked")).map((cb) => cb.value);
-      return appState.equipments.filter((eq) => ids.includes(eq.id));
+    function getSelectedBatchEquipments() {
+      const selectedIds = new Set(
+        Array.from(document.querySelectorAll(".batch-eq-checkbox:checked")).map((cb) => cb.value)
+      );
+      return appState.equipments.filter((eq) => selectedIds.has(eq.id));
     }
 
     function downloadBatchThermalPDF() {
-      const list = getBatchSelectedEquipments();
-      if (list.length === 0) {
-        showToast("Pilih minimal 1 unit untuk cetak batch.", "warning");
+      const units = getSelectedBatchEquipments();
+      if (units.length === 0) {
+        showToast("Pilih minimal 1 unit untuk membuat Batch PDF Thermal.", "warning");
         return;
       }
 
       const preset = document.getElementById("batch-size-preset").value;
-      const { w, h } = getThermalDimensions(preset);
       const codeFormat = document.getElementById("batch-code-format").value;
+      const { w, h } = getThermalDimensions(preset);
 
       openConfirmModal(
-        "Verifikasi Download Batch PDF Thermal",
-        `Unduh 1 file PDF multi-halaman berisi ${list.length} label stiker thermal (${w} × ${h} mm)?`,
+        "Download Batch PDF Thermal?",
+        `Unduh file PDF berisi ${units.length} halaman stiker thermal ukuran ${w}×${h} mm?`,
         () => {
           const { jsPDF } = window.jspdf;
+          const orientation = w >= h ? "landscape" : "portrait";
           const doc = new jsPDF({
-            orientation: w >= h ? "landscape" : "portrait",
+            orientation,
             unit: "mm",
             format: [w, h]
           });
-          list.forEach((eq, idx) => {
-            if (idx > 0) doc.addPage([w, h], w >= h ? "landscape" : "portrait");
+
+          units.forEach((eq, idx) => {
+            if (idx > 0) doc.addPage([w, h], orientation);
             drawVectorThermalLabelOnPDF(doc, eq, w, h, codeFormat);
           });
-          doc.save(`Batch_Stiker_Thermal_VDL_${list.length}Unit_${w}x${h}mm.pdf`);
-          showToast(`Batch PDF berisi ${list.length} stiker thermal berhasil diunduh!`, "success");
+
+          doc.save(`Batch_Stiker_Thermal_${units.length}Unit_${w}x${h}mm.pdf`);
+          showToast(`Batch PDF (${units.length} label) berhasil diunduh.`, "success");
         },
         { okLabel: "Ya, Download Batch PDF" }
       );
     }
 
     function printBatchThermalStickers() {
-      const list = getBatchSelectedEquipments();
-      if (list.length === 0) {
-        showToast("Pilih minimal 1 unit untuk cetak batch.", "warning");
+      const units = getSelectedBatchEquipments();
+      if (units.length === 0) {
+        showToast("Pilih minimal 1 unit untuk dicetak.", "warning");
         return;
       }
 
       const preset = document.getElementById("batch-size-preset").value;
-      const { w, h } = getThermalDimensions(preset);
       const codeFormat = document.getElementById("batch-code-format").value;
+      const { w, h } = getThermalDimensions(preset);
 
-      document.getElementById("dynamic-thermal-page-style").textContent = `
-        @page { size: ${w}mm ${h}mm; margin: 0mm; }
-      `;
+      const pageStyle = document.getElementById("dynamic-thermal-page-style");
+      pageStyle.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
+
       const printArea = document.getElementById("thermal-print-area");
-      printArea.innerHTML = list
-        .map((eq) => `<div class="thermal-page-label">${buildThermalStickerHTML(eq, w, h, codeFormat, "BOLD")}</div>`)
+      printArea.innerHTML = units
+        .map((eq) =>
+          buildThermalStickerHTML(eq, {
+            preset,
+            codeFormat,
+            boldMode: "BOLD",
+            forPrint: true
+          })
+        )
         .join("");
-      window.print();
+
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
-    // ==================== 12. EXCEL TEMPLATE, IMPORT MASSAL & VERIFIED EXPORT ====================
+    // ==================== 12. EXPORT & IMPORT EXCEL (DENGAN VERIFIKASI YA / TIDAK) ====================
     function downloadExcelTemplate() {
       openConfirmModal(
-        "Verifikasi Download Template Excel",
-        "Unduh file Template Excel resmi Vitu DigiLab (Template_Inventaris_Alkes_Vitu_DigiLab.xlsx)?",
+        "Download Template Excel?",
+        "Unduh file template resmi Excel (.xlsx) Vitu DigiLab untuk import data massal?",
         () => {
-          const wb = XLSX.utils.book_new();
           const sampleRows = [
             {
-              Branch: "VDL-NRC",
+              Branch: "VDL-FTM",
               Ruangan: "Ruang Laboratorium",
-              Nama_Alat: "Hematology Analyzer 3-Part",
+              Nama_Alat: "Hematology Analyzer",
               Merk: "Mindray",
-              Type: "BC-30s",
+              Type: "BC-5150",
               Jumlah_Unit: 1,
               Periode_PM_Bulan: 6,
-              No_SN: "MR-2026-881",
-              Kode_Asset: "AST-VDL-NRC-001",
-              Tanggal_PM_Terakhir: "2026-10-15",
-              Tanggal_Kalibrasi_Terakhir: "2026-10-15",
-              Kondisi: "Laik Pakai"
-            },
-            {
-              Branch: "VDL-SNT",
-              Ruangan: "Ruang Pemeriksaan MCU",
-              Nama_Alat: "Bed Elektrik 3 Crank",
-              Merk: "Paramount",
-              Type: "A5 Series",
-              Jumlah_Unit: 3,
-              Periode_PM_Bulan: 6,
-              No_SN: "",
-              Kode_Asset: "",
-              Tanggal_PM_Terakhir: "2026-10-15",
-              Tanggal_Kalibrasi_Terakhir: "2026-10-15",
+              No_SN: "SN-998811",
+              Kode_Asset: "AST-VDL-020",
+              Tgl_PM_Terakhir: "2026-11-01",
+              Tgl_Kalibrasi_Terakhir: "2026-11-01",
               Kondisi: "Laik Pakai"
             }
           ];
-          const wsInput = XLSX.utils.json_to_sheet(sampleRows);
-          XLSX.utils.book_append_sheet(wb, wsInput, "Input_Inventaris_VDL");
-
-          const guideRows = appState.branches.map((b) => ({
-            Kode_Branch: b.code,
-            Nama_Cabang: b.name,
-            Kota: b.city || "-",
-            Keterangan_Pengisian: "Gunakan Kode_Branch di kolom Branch. Jika Jumlah_Unit > 1, sistem otomatis memecah menjadi unit individual."
-          }));
-          const wsGuide = XLSX.utils.json_to_sheet(guideRows);
-          XLSX.utils.book_append_sheet(wb, wsGuide, "Daftar_Branch_&_Panduan");
-
-          XLSX.writeFile(wb, "Template_Inventaris_Alkes_Vitu_DigiLab.xlsx");
-          showToast("Template Excel berhasil diunduh!", "success");
+          const ws = XLSX.utils.json_to_sheet(sampleRows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Template_Alkes_VDL");
+          XLSX.writeFile(wb, "Template_Import_Alkes_VDL_ATEM.xlsx");
+          showToast("Template Excel berhasil diunduh.", "success");
         },
         { okLabel: "Ya, Download Template" }
+      );
+    }
+
+    function exportCurrentToExcel() {
+      const list = getFilteredEquipments();
+      if (list.length === 0) {
+        showToast("Tidak ada data inventaris pada filter saat ini untuk di-export.", "warning");
+        return;
+      }
+
+      openConfirmModal(
+        "Export Data Inventaris ke Excel?",
+        `Anda akan mengunduh laporan Excel berisi ${list.length} unit alat kesehatan sesuai filter aktif. Lanjutkan?`,
+        () => {
+          const rows = list.map((eq, idx) => {
+            const pmInfo = getPmStatusInfo(eq);
+            const calInfo = getCalStatusInfo(eq);
+            return {
+              No: idx + 1,
+              Kode_Barcode: eq.barcode,
+              Branch: eq.branchCode,
+              Ruangan: eq.room || "-",
+              Nama_Alat: eq.name,
+              Merk: eq.brand || "-",
+              Type_Model: eq.type || "-",
+              No_SN: eq.serialNumber || "Tidak Ada / N/A",
+              Kode_Asset: eq.assetCode || "Belum Ada / N/A",
+              Siklus_PM_Bulan: eq.pmIntervalMonths || 6,
+              PM_Terakhir: eq.lastMaintenance || "-",
+              Jadwal_PM_Berikutnya: pmInfo.nextDateStr,
+              Status_PM: pmInfo.label,
+              Kalibrasi_Terakhir: eq.lastCalibration || "-",
+              Expired_Kalibrasi: calInfo.expDateStr,
+              Status_Kalibrasi: calInfo.label,
+              Kondisi_Alat: eq.condition || "Laik Pakai",
+              Jumlah_Log: (eq.logs || []).length,
+              Jumlah_Mutasi: (eq.transfers || []).length
+            };
+          });
+
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Inventaris_Alkes");
+          const dateTag = new Date().toISOString().slice(0, 10);
+          XLSX.writeFile(wb, `Inventaris_Alkes_VDL_${selectedBranch}_${dateTag}.xlsx`);
+          showToast(`Berhasil mengunduh Excel (${list.length} unit).`, "success");
+        },
+        { okLabel: "Ya, Download Excel" }
+      );
+    }
+
+    function exportAllLogsToExcel() {
+      const list = getFilteredEquipments();
+      const rows = [];
+      list.forEach((eq) => {
+        (eq.logs || []).forEach((log) => {
+          rows.push({
+            Kode_Barcode: eq.barcode,
+            Branch: eq.branchCode,
+            Ruangan: eq.room || "-",
+            Nama_Alat: eq.name,
+            Merk_Type: `${eq.brand || "-"} / ${eq.type || "-"}`,
+            Tanggal_Log: log.date,
+            Jenis_Kegiatan: log.type,
+            Periode_PM_Bulan: log.periodMonths || eq.pmIntervalMonths || 6,
+            Kondisi_Setelah: log.condition,
+            Catatan_Teknis: log.notes,
+            Petugas_ATEM: log.technician,
+            Jumlah_Foto_Bukti: Array.isArray(log.photos) ? log.photos.length : 0
+          });
+        });
+      });
+
+      if (rows.length === 0) {
+        showToast("Belum ada catatan log maintenance pada filter saat ini.", "warning");
+        return;
+      }
+
+      openConfirmModal(
+        "Export Semua Riwayat Log ke Excel?",
+        `Unduh file Excel berisi ${rows.length} catatan riwayat maintenance & kalibrasi?`,
+        () => {
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Riwayat_Log_PM");
+          const dateTag = new Date().toISOString().slice(0, 10);
+          XLSX.writeFile(wb, `Log_Maintenance_VDL_${dateTag}.xlsx`);
+          showToast(`Berhasil mengunduh ${rows.length} catatan log.`, "success");
+        },
+        { okLabel: "Ya, Download Semua Log" }
+      );
+    }
+
+    function exportAllTransfersToExcel() {
+      const list = getFilteredEquipments();
+      const rows = [];
+      list.forEach((eq) => {
+        (eq.transfers || []).forEach((tr) => {
+          rows.push({
+            Nama_Alat: eq.name,
+            Merk_Type: `${eq.brand || "-"} / ${eq.type || "-"}`,
+            No_SN: eq.serialNumber || "-",
+            Tanggal_Mutasi: tr.date,
+            Dari_Branch: tr.fromBranch,
+            Dari_Ruangan: tr.fromRoom,
+            Ke_Branch: tr.toBranch,
+            Ke_Ruangan: tr.toRoom,
+            Barcode_Lama: tr.oldBarcode,
+            Barcode_Baru: tr.newBarcode,
+            Alasan_Berita_Acara: tr.reason,
+            Penanggung_Jawab: tr.pic
+          });
+        });
+      });
+
+      if (rows.length === 0) {
+        showToast("Belum ada riwayat mutasi / perpindahan lokasi alat.", "warning");
+        return;
+      }
+
+      openConfirmModal(
+        "Export Riwayat Mutasi Lokasi ke Excel?",
+        `Unduh file Excel berisi ${rows.length} riwayat perpindahan lokasi alat antar cabang?`,
+        () => {
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Riwayat_Mutasi_Alkes");
+          const dateTag = new Date().toISOString().slice(0, 10);
+          XLSX.writeFile(wb, `Mutasi_Alkes_VDL_${dateTag}.xlsx`);
+          showToast(`Berhasil mengunduh ${rows.length} data mutasi.`, "success");
+        },
+        { okLabel: "Ya, Download Mutasi" }
+      );
+    }
+
+    function exportSingleEquipmentLogToExcel() {
+      const eqId = document.getElementById("log-eq-id").value;
+      const eq = appState.equipments.find((item) => item.id === eqId);
+      if (!eq) return;
+
+      openConfirmModal(
+        "Export Riwayat Log Unit Ini?",
+        `Unduh file Excel riwayat maintenance & mutasi khusus untuk "${eq.name}" (${eq.barcode})?`,
+        () => {
+          const wb = XLSX.utils.book_new();
+          const maintRows = (eq.logs || []).map((log, i) => ({
+            No: i + 1,
+            Tanggal: log.date,
+            Jenis_Kegiatan: log.type,
+            Periode_Bulan: log.periodMonths || eq.pmIntervalMonths || 6,
+            Kondisi_Setelah: log.condition,
+            Catatan_Teknis: log.notes,
+            Petugas: log.technician,
+            Foto_Bukti: Array.isArray(log.photos) ? `${log.photos.length} foto` : "0 foto"
+          }));
+          const wsMaint = XLSX.utils.json_to_sheet(
+            maintRows.length > 0 ? maintRows : [{ Info: "Belum ada catatan maintenance" }]
+          );
+          XLSX.utils.book_append_sheet(wb, wsMaint, "Log_Maintenance");
+
+          const trRows = (eq.transfers || []).map((tr, i) => ({
+            No: i + 1,
+            Tanggal: tr.date,
+            Asal: `${tr.fromBranch} (${tr.fromRoom})`,
+            Tujuan: `${tr.toBranch} (${tr.toRoom})`,
+            Alasan: tr.reason,
+            PIC: tr.pic
+          }));
+          const wsTr = XLSX.utils.json_to_sheet(
+            trRows.length > 0 ? trRows : [{ Info: "Belum ada riwayat mutasi" }]
+          );
+          XLSX.utils.book_append_sheet(wb, wsTr, "Riwayat_Mutasi");
+
+          XLSX.writeFile(wb, `Log_${eq.barcode}_${eq.name.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 24)}.xlsx`);
+          showToast("Log unit berhasil diunduh ke Excel.", "success");
+        },
+        { okLabel: "Ya, Download Log Alat" }
       );
     }
 
@@ -3905,139 +3964,112 @@
       document.getElementById("import-modal").classList.add("hidden");
     }
 
-    function resolveBranchCodeFromText(raw) {
-      const val = String(raw || "").trim().toUpperCase();
-      const exact = appState.branches.find((b) => b.code.toUpperCase() === val);
-      if (exact) return exact.code;
-      const byName = appState.branches.find((b) => b.name.toUpperCase().includes(val) || val.includes(b.name.toUpperCase()));
-      if (byName) return byName.code;
-      return selectedBranch !== "ALL" ? selectedBranch : appState.branches[0]?.code || "VDL-FTM";
-    }
-
     function handleExcelFileSelect(event) {
-      const file = event.target.files?.[0];
+      const file = event.target.files && event.target.files[0];
       if (!file) return;
 
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
           const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: "array" });
-          const sheetName = wb.SheetNames[0];
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
-          const todayISO = new Date().toISOString().slice(0, 10);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawJson = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
 
-          parsedImportRows = rows
-            .filter((r) => String(r.Nama_Alat || r["Nama Alat"] || r.name || "").trim() !== "")
-            .map((r) => {
-              const branchCode = resolveBranchCodeFromText(r.Branch || r.Cabang || r.branchCode);
-              const name = String(r.Nama_Alat || r["Nama Alat"] || r.name || "").trim();
-              const brand = String(r.Merk || r.Brand || "-").trim();
-              const type = String(r.Type || r.Model || "-").trim();
-              const room = String(r.Ruangan || r.Lokasi || "Ruang Pemeriksaan").trim();
-              const qty = Math.max(1, parseInt(r.Jumlah_Unit || r.Jumlah || 1, 10) || 1);
-              const pmRaw = parseInt(r.Periode_PM_Bulan || r.Periode_PM || 6, 10);
-              const pmIntervalMonths = [1, 3, 6, 12].includes(pmRaw) ? pmRaw : 6;
-              const serialNumber = String(r.No_SN || r.SN || "").trim();
-              const assetCode = String(r.Kode_Asset || r.Asset || "").trim();
-              const lastMaintenance = String(r.Tanggal_PM_Terakhir || todayISO).slice(0, 10);
-              const lastCalibration = String(r.Tanggal_Kalibrasi_Terakhir || todayISO).slice(0, 10);
-              const condition = String(r.Kondisi || "Laik Pakai").trim() || "Laik Pakai";
+          if (!rawJson || rawJson.length === 0) {
+            showToast("File Excel kosong atau format kolom tidak terbaca.", "warning");
+            return;
+          }
 
-              return {
-                branchCode,
-                room,
-                name,
-                brand,
-                type,
-                qty,
-                pmIntervalMonths,
-                serialNumber,
-                assetCode,
-                lastMaintenance,
-                lastCalibration,
-                condition
-              };
-            });
+          parsedImportRows = rawJson.map((r) => {
+            const branch = String(r.Branch || r.branch || "VDL-FTM").trim().toUpperCase();
+            const room = String(r.Ruangan || r.ruangan || r.Lokasi || "Ruang Klinik").trim();
+            const name = String(r.Nama_Alat || r.nama_alat || r.Nama || "").trim();
+            const brand = String(r.Merk || r.merk || "-").trim();
+            const type = String(r.Type || r.type || r.Model || "-").trim();
+            const qty = Math.max(1, parseInt(r.Jumlah_Unit || r.Jumlah || r.Qty || 1, 10) || 1);
+            const interval = [1, 3, 6, 12].includes(parseInt(r.Periode_PM_Bulan, 10))
+              ? parseInt(r.Periode_PM_Bulan, 10)
+              : 6;
+            const sn = String(r.No_SN || r.SN || "").trim();
+            const asset = String(r.Kode_Asset || r.Asset || "").trim();
+            const lastMaint = String(r.Tgl_PM_Terakhir || new Date().toISOString().slice(0, 10)).slice(0, 10);
+            const lastCal = String(r.Tgl_Kalibrasi_Terakhir || lastMaint).slice(0, 10);
+            const condition = String(r.Kondisi || "Laik Pakai").trim() || "Laik Pakai";
 
-          renderImportPreview();
+            return { branch, room, name, brand, type, qty, interval, sn, asset, lastMaint, lastCal, condition };
+          }).filter((item) => item.name.length > 0);
+
+          const totalUnits = parsedImportRows.reduce((acc, item) => acc + item.qty, 0);
+          document.getElementById("import-summary-text").textContent =
+            `${parsedImportRows.length} baris Excel terbaca → akan menjadi ${totalUnits} unit alat individual`;
+
+          document.getElementById("import-preview-tbody").innerHTML = parsedImportRows
+            .slice(0, 30)
+            .map(
+              (item) => `
+              <tr>
+                <td class="p-2 font-mono font-bold">${escapeHTML(item.branch)}</td>
+                <td class="p-2 font-bold text-slate-900">${escapeHTML(item.name)}</td>
+                <td class="p-2">${escapeHTML(item.brand)} • ${escapeHTML(item.type)}</td>
+                <td class="p-2 font-bold">${item.qty}</td>
+                <td class="p-2">${item.interval} Bln</td>
+                <td class="p-2 font-mono">${escapeHTML(item.sn || "-")} / ${escapeHTML(item.asset || "-")}</td>
+              </tr>
+            `
+            )
+            .join("");
+
+          document.getElementById("import-preview-section").classList.remove("hidden");
+          document.getElementById("confirm-import-btn").disabled = parsedImportRows.length === 0;
         } catch (err) {
-          showToast("Gagal membaca file Excel. Pastikan format file valid.", "error");
+          showToast("Gagal membaca file Excel: " + err.message, "error");
         }
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function renderImportPreview() {
-      const section = document.getElementById("import-preview-section");
-      const tbody = document.getElementById("import-preview-tbody");
-      const btn = document.getElementById("confirm-import-btn");
-
-      if (parsedImportRows.length === 0) {
-        section.classList.add("hidden");
-        btn.disabled = true;
-        showToast("Tidak ditemukan baris data alat kesehatan pada file Excel.", "warning");
-        return;
-      }
-
-      const totalUnits = parsedImportRows.reduce((s, r) => s + r.qty, 0);
-      document.getElementById("import-summary-text").textContent = `${parsedImportRows.length} baris terbaca → akan menjadi ${totalUnits} unit alat individual`;
-      section.classList.remove("hidden");
-      btn.disabled = false;
-
-      tbody.innerHTML = parsedImportRows
-        .map(
-          (r) => `
-          <tr>
-            <td class="p-2 font-mono font-bold text-vdl-800">${escapeHTML(r.branchCode)}</td>
-            <td class="p-2 font-bold text-slate-900">${escapeHTML(r.name)}</td>
-            <td class="p-2">${escapeHTML(r.brand)} • ${escapeHTML(r.type)}</td>
-            <td class="p-2 font-bold">${r.qty}</td>
-            <td class="p-2">${r.pmIntervalMonths} Bln</td>
-            <td class="p-2 text-slate-500">${escapeHTML(r.serialNumber || "N/A")} / ${escapeHTML(r.assetCode || "N/A")}</td>
-          </tr>
-        `
-        )
-        .join("");
-    }
-
     function executeExcelImport() {
-      if (!requireAdminAction()) return;
-      if (parsedImportRows.length === 0) return;
+      if (!requireAdminAction() || parsedImportRows.length === 0) return;
 
       const mode = document.getElementById("import-mode-select").value;
+      const oldIds = appState.equipments.map((e) => e.id);
       if (mode === "REPLACE") {
         appState.equipments = [];
       }
 
       let createdCount = 0;
       parsedImportRows.forEach((row) => {
-        for (let i = 1; i <= row.qty; i++) {
-          const code = getNextBarcodeForBranch(row.branchCode);
-          const unitSuffix = row.qty > 1 ? ` (Unit ${i})` : "";
+        if (!appState.branches.some((b) => b.code === row.branch)) {
+          appState.branches.push({ code: row.branch, name: `Cabang ${row.branch}` });
+        }
+
+        for (let i = 0; i < row.qty; i++) {
+          const barcode = getNextBarcodeForBranch(row.branch);
+          const unitLabel = row.qty > 1 ? `${row.name} (Unit ${i + 1})` : row.name;
           appState.equipments.push({
-            id: "eq-imp-" + Date.now() + "-" + createdCount,
-            branchCode: row.branchCode,
+            id: "eq-imp-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+            branchCode: row.branch,
             room: row.room,
-            name: row.name + unitSuffix,
+            name: unitLabel,
             brand: row.brand,
             type: row.type,
-            serialNumber: row.qty === 1 ? row.serialNumber : "",
-            assetCode: row.qty === 1 ? row.assetCode : "",
-            barcode: code,
-            pmIntervalMonths: row.pmIntervalMonths,
-            lastMaintenance: row.lastMaintenance,
-            lastCalibration: row.lastCalibration,
+            barcode,
+            serialNumber: row.qty > 1 && row.sn ? `${row.sn}-${i + 1}` : row.sn,
+            assetCode: row.qty > 1 && row.asset ? `${row.asset}-${i + 1}` : row.asset,
+            pmIntervalMonths: row.interval,
+            lastMaintenance: row.lastMaint,
+            lastCalibration: row.lastCal,
             condition: row.condition,
             logs: [
               {
                 id: "log-imp-" + Date.now() + "-" + createdCount,
-                date: row.lastMaintenance,
+                date: row.lastMaint,
                 type: "Preventive Maintenance (PM)",
-                periodMonths: row.pmIntervalMonths,
-                notes: `Import inventaris massal Excel ke ${row.branchCode}.`,
-                technician: appState.profile.name || currentUser.fullName,
-                conditionAfter: row.condition,
+                periodMonths: row.interval,
+                condition: row.condition,
+                notes: "Data awal hasil Import Excel Massal",
+                technician: appState.profile?.name || "ATEM Vitu DigiLab",
                 photos: []
               }
             ],
@@ -4047,187 +4079,18 @@
         }
       });
 
-      saveAppState();
+      saveAppState(mode === "REPLACE" ? { deletedEquipmentIds: oldIds } : {});
       closeImportModal();
       renderDashboard();
-      showToast(`Berhasil mengimpor ${createdCount} unit alat kesehatan ke database!`, "success");
+      showToast(`Import berhasil! ${createdCount} unit alat kesehatan telah ditambahkan.`, "success");
     }
 
-    function exportCurrentToExcel() {
-      const list = getFilteredEquipments();
-      if (list.length === 0) {
-        showToast("Tidak ada data inventaris untuk di-export.", "warning");
-        return;
-      }
-
-      openConfirmModal(
-        "Verifikasi Export Data Inventaris (.xlsx)",
-        `Apakah Anda yakin ingin mengunduh file Excel berisi ${list.length} unit inventaris alat kesehatan saat ini?`,
-        () => {
-          const rows = list.map((eq, idx) => {
-            const pm = getMaintenanceStatus(eq);
-            const cal = getCalibrationStatus(eq);
-            return {
-              No: idx + 1,
-              Kode_Barcode: eq.barcode,
-              Kode_Branch: eq.branchCode,
-              Ruangan: eq.room || "-",
-              Nama_Alat: eq.name,
-              Merk: eq.brand,
-              Type: eq.type,
-              No_SN: eq.serialNumber || "Tidak Ada / N/A",
-              Kode_Asset: eq.assetCode || "Belum Ada / N/A",
-              Periode_PM_Bulan: pm.interval,
-              PM_Terakhir: eq.lastMaintenance,
-              Jadwal_PM_Berikutnya: pm.nextDate,
-              Status_PM: pm.label,
-              Kalibrasi_Terakhir: eq.lastCalibration,
-              Expired_Kalibrasi: cal.expDate,
-              Kondisi: eq.condition,
-              Total_Mutasi: Array.isArray(eq.transfers) ? eq.transfers.length : 0
-            };
-          });
-
-          const wb = XLSX.utils.book_new();
-          const ws = XLSX.utils.json_to_sheet(rows);
-          XLSX.utils.book_append_sheet(wb, ws, "Inventaris_Alkes_VDL");
-          const today = new Date().toISOString().slice(0, 10);
-          XLSX.writeFile(wb, `Inventaris_Alkes_Vitu_DigiLab_${selectedBranch}_${today}.xlsx`);
-          showToast("File Excel inventaris berhasil diunduh!", "success");
-        },
-        { okLabel: "Ya, Download Excel" }
-      );
-    }
-
-    function exportSingleEquipmentLogToExcel() {
-      const eqId = document.getElementById("log-eq-id").value;
-      const eq = appState.equipments.find((item) => item.id === eqId);
-      if (!eq) return;
-
-      openConfirmModal(
-        "Verifikasi Export Log Alat (.xlsx)",
-        `Unduh file Excel riwayat maintenance & mutasi khusus untuk "${eq.name}" (${eq.barcode})?`,
-        () => {
-          const wb = XLSX.utils.book_new();
-          const logRows = (eq.logs || []).map((l, idx) => ({
-            No: idx + 1,
-            Tanggal: l.date,
-            Jenis_Kegiatan: l.type,
-            Periode_Maintenance_Bulan: l.periodMonths || eq.pmIntervalMonths || 6,
-            Catatan_Teknis: l.notes,
-            Kondisi_Setelah: l.conditionAfter,
-            Petugas_ATEM: l.technician,
-            Jumlah_Foto_Bukti: Array.isArray(l.photos) ? l.photos.length : 0
-          }));
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows.length ? logRows : [{ Info: "Belum ada catatan log" }]), "Riwayat_Log_Alat");
-
-          const trRows = (eq.transfers || []).map((t, idx) => ({
-            No: idx + 1,
-            Tanggal_Mutasi: t.date,
-            Branch_Asal: t.fromBranch,
-            Ruangan_Asal: t.fromRoom,
-            Branch_Tujuan: t.toBranch,
-            Ruangan_Tujuan: t.toRoom,
-            Barcode_Lama: t.oldBarcode,
-            Barcode_Baru: t.newBarcode,
-            Alasan_Mutasi: t.reason,
-            PIC_ATEM: t.pic
-          }));
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trRows.length ? trRows : [{ Info: "Belum ada riwayat mutasi" }]), "Riwayat_Perpindahan");
-
-          XLSX.writeFile(wb, `Log_Alkes_${eq.barcode}_${eq.name.replace(/[^a-zA-Z0-9]/g, "_").slice(0, 25)}.xlsx`);
-          showToast(`Excel log untuk ${eq.barcode} berhasil diunduh!`, "success");
-        },
-        { okLabel: "Ya, Download Log" }
-      );
-    }
-
-    function exportAllLogsToExcel() {
-      const scope = getFilteredEquipments();
-      const allLogs = [];
-      scope.forEach((eq) => {
-        (eq.logs || []).forEach((l) => {
-          allLogs.push({
-            Kode_Barcode: eq.barcode,
-            Branch: eq.branchCode,
-            Ruangan: eq.room || "-",
-            Nama_Alat: eq.name,
-            Merk_Type: `${eq.brand} - ${eq.type}`,
-            Tanggal_Log: l.date,
-            Jenis_Kegiatan: l.type,
-            Periode_PM_Bulan: l.periodMonths || eq.pmIntervalMonths || 6,
-            Catatan_Teknis: l.notes,
-            Kondisi_Setelah: l.conditionAfter,
-            Petugas_ATEM: l.technician,
-            Jumlah_Foto_Bukti: Array.isArray(l.photos) ? l.photos.length : 0
-          });
-        });
-      });
-
-      if (allLogs.length === 0) {
-        showToast("Belum ada catatan log pada filter saat ini.", "warning");
-        return;
-      }
-
-      openConfirmModal(
-        "Verifikasi Export Semua Log Maintenance (.xlsx)",
-        `Apakah Anda yakin ingin mengunduh ${allLogs.length} catatan log maintenance lintas alat ke Excel?`,
-        () => {
-          const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allLogs), "Semua_Log_Maintenance");
-          const today = new Date().toISOString().slice(0, 10);
-          XLSX.writeFile(wb, `Semua_Log_Maintenance_VDL_${selectedBranch}_${today}.xlsx`);
-          showToast("File Excel semua log maintenance berhasil diunduh!", "success");
-        },
-        { okLabel: "Ya, Download Semua Log" }
-      );
-    }
-
-    function exportAllTransfersToExcel() {
-      const allTransfers = [];
-      appState.equipments.forEach((eq) => {
-        (eq.transfers || []).forEach((t) => {
-          allTransfers.push({
-            Tanggal_Mutasi: t.date,
-            Nama_Alat: eq.name,
-            Merk_Type: `${eq.brand} - ${eq.type}`,
-            Branch_Asal: t.fromBranch,
-            Ruangan_Asal: t.fromRoom,
-            Branch_Tujuan: t.toBranch,
-            Ruangan_Tujuan: t.toRoom,
-            Barcode_Lama: t.oldBarcode,
-            Barcode_Baru: t.newBarcode,
-            Alasan: t.reason,
-            PIC_ATEM: t.pic
-          });
-        });
-      });
-
-      if (allTransfers.length === 0) {
-        showToast("Belum ada riwayat perpindahan lokasi (mutasi) yang tercatat.", "warning");
-        return;
-      }
-
-      openConfirmModal(
-        "Verifikasi Export Riwayat Mutasi Aset (.xlsx)",
-        `Unduh ${allTransfers.length} catatan riwayat perpindahan lokasi aset ke file Excel?`,
-        () => {
-          const wb = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allTransfers), "Riwayat_Mutasi_Aset_VDL");
-          const today = new Date().toISOString().slice(0, 10);
-          XLSX.writeFile(wb, `Riwayat_Mutasi_Aset_Vitu_DigiLab_${today}.xlsx`);
-          showToast("File Excel riwayat mutasi berhasil diunduh!", "success");
-        },
-        { okLabel: "Ya, Download Mutasi" }
-      );
-    }
-
-    // ==================== 13. PROFIL ATEM, KELOLA BRANCH & KELOLA AKUN (ADMIN ONLY) ====================
+    // ==================== 13. PROFIL ATEM & KELOLA BRANCH ====================
     function openProfileModal() {
       if (!requireAdminAction()) return;
-      document.getElementById("prof-name").value = appState.profile.name || "";
-      document.getElementById("prof-str").value = appState.profile.str || "";
-      document.getElementById("prof-role").value = appState.profile.role || "";
+      document.getElementById("prof-name").value = appState.profile?.name || "";
+      document.getElementById("prof-str").value = appState.profile?.str || "";
+      document.getElementById("prof-role").value = appState.profile?.role || "";
       document.getElementById("profile-modal").classList.remove("hidden");
       refreshIcons();
     }
@@ -4239,13 +4102,15 @@
     function saveProfileForm(event) {
       event.preventDefault();
       if (!requireAdminAction()) return;
-      appState.profile.name = document.getElementById("prof-name").value.trim();
-      appState.profile.str = document.getElementById("prof-str").value.trim();
-      appState.profile.role = document.getElementById("prof-role").value.trim();
+      appState.profile = {
+        name: document.getElementById("prof-name").value.trim(),
+        str: document.getElementById("prof-str").value.trim(),
+        role: document.getElementById("prof-role").value.trim()
+      };
       saveAppState();
       closeProfileModal();
       renderDashboard();
-      showToast("Profil ATEM berhasil diperbarui!", "success");
+      showToast("Profil ATEM berhasil diperbarui.", "success");
     }
 
     function openBranchModal() {
@@ -4263,19 +4128,21 @@
       const container = document.getElementById("branch-manage-list");
       container.innerHTML = appState.branches
         .map((b) => {
-          const count = appState.equipments.filter((eq) => eq.branchCode === b.code).length;
+          const count = appState.equipments.filter((e) => e.branchCode === b.code).length;
           return `
             <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50">
               <div>
-                <span class="font-mono font-extrabold text-vdl-800">${escapeHTML(b.code)}</span> —
-                <strong class="text-slate-900">${escapeHTML(b.name)}</strong>
-                <span class="text-slate-500 ml-1">(${count} unit)</span>
+                <span class="font-mono font-extrabold text-vdl-800">${escapeHTML(b.code)}</span>
+                <span class="font-bold text-slate-800 ml-2">${escapeHTML(b.name)}</span>
+                <span class="text-[11px] text-slate-500 ml-2">(${count} unit)</span>
               </div>
-              ${
-                count === 0 && appState.branches.length > 1
-                  ? `<button type="button" onclick="deleteBranch('${escapeHTML(b.code)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold">Hapus</button>`
-                  : `<span class="text-[10.5px] text-slate-400">Aktif</span>`
-              }
+              <button
+                type="button"
+                onclick="deleteBranch('${escapeHTML(b.code)}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]"
+              >
+                Hapus
+              </button>
             </div>
           `;
         })
@@ -4287,37 +4154,53 @@
       if (!requireAdminAction()) return;
       const code = document.getElementById("new-branch-code").value.trim().toUpperCase();
       const name = document.getElementById("new-branch-name").value.trim();
+
       if (appState.branches.some((b) => b.code === code)) {
-        showToast(`Kode branch "${code}" sudah terdaftar.`, "warning");
+        showToast("Kode branch sudah terdaftar.", "warning");
         return;
       }
-      appState.branches.push({ code, name, city: "-" });
+
+      appState.branches.push({ code, name });
+      saveAppState();
       document.getElementById("new-branch-code").value = "";
       document.getElementById("new-branch-name").value = "";
-      saveAppState();
       renderBranchManageList();
       renderDashboard();
-      showToast(`Branch baru "${name}" (${code}) ditambahkan!`, "success");
+      showToast(`Branch ${code} berhasil ditambahkan.`, "success");
     }
 
     function deleteBranch(code) {
       if (!requireAdminAction()) return;
-      appState.branches = appState.branches.filter((b) => b.code !== code);
-      if (selectedBranch === code) selectedBranch = "ALL";
-      saveAppState();
-      renderBranchManageList();
-      renderDashboard();
-      showToast(`Branch ${code} dihapus.`, "info");
+      const count = appState.equipments.filter((e) => e.branchCode === code).length;
+      if (count > 0) {
+        showToast(`Branch ${code} masih memiliki ${count} unit alat. Pindahkan alat terlebih dahulu.`, "warning");
+        return;
+      }
+      openConfirmModal(
+        "Hapus Branch?",
+        `Yakin ingin menghapus cabang "${code}" dari daftar lokasi?`,
+        () => {
+          appState.branches = appState.branches.filter((b) => b.code !== code);
+          if (selectedBranch === code) selectedBranch = "ALL";
+          saveAppState();
+          renderBranchManageList();
+          renderDashboard();
+          showToast(`Branch ${code} dihapus.`, "info");
+        },
+        { okLabel: "Ya, Hapus Branch", danger: true }
+      );
     }
 
+    // ==================== 14. KELOLA AKUN & HAK AKSES TIM ====================
     function openAccountsModal() {
       if (!requireAdminAction()) return;
       const branchSel = document.getElementById("new-acc-branch");
       branchSel.innerHTML =
-        `<option value="ALL">Semua Cabang VDL</option>` +
+        `<option value="ALL">Semua Cabang (Lintas VDL)</option>` +
         appState.branches
-          .map((b) => `<option value="${escapeHTML(b.code)}">Khusus ${escapeHTML(b.code)}</option>`)
+          .map((b) => `<option value="${escapeHTML(b.code)}">Khusus ${escapeHTML(b.code)} (${escapeHTML(b.name)})</option>`)
           .join("");
+
       renderAccountsList();
       document.getElementById("accounts-modal").classList.remove("hidden");
       refreshIcons();
@@ -4329,64 +4212,57 @@
 
     function renderAccountsList() {
       const container = document.getElementById("accounts-list-container");
-      const accounts = appState.accounts || [];
-      container.innerHTML = accounts
+      container.innerHTML = (appState.accounts || [])
         .map((acc) => {
           const isMaster = acc.id === "acc-admin-master";
-          const isSelf = currentUser && currentUser.id === acc.id;
+          const roleBadge =
+            acc.role === "ADMIN"
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">ADMIN ATEM</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">OPERATOR (${escapeHTML(acc.assignedBranch || "ALL")})</span>`;
+          const statusBadge =
+            acc.active === false
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Nonaktif</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Aktif</span>`;
+
           return `
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white">
+              <div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="font-extrabold text-slate-900">${escapeHTML(acc.fullName)}</span>
-                  <span class="px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold ${
-                    acc.role === "ADMIN"
-                      ? "bg-vdl-100 text-vdl-900 border border-vdl-200"
-                      : "bg-amber-100 text-amber-900 border border-amber-200"
-                  }">
-                    ${acc.role === "ADMIN" ? "ADMIN ATEM (FULL)" : "OPERATOR TERBATAS"}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10.5px] font-bold">
-                    Cabang: ${escapeHTML(acc.assignedBranch || "ALL")}
-                  </span>
-                  ${
-                    acc.active === false
-                      ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-bold text-[10px]">Nonaktif</span>`
-                      : ""
-                  }
+                  ${roleBadge}
+                  ${statusBadge}
                 </div>
-                <div class="text-[11px] text-slate-500 font-mono">
-                  Username: <strong class="text-slate-800">${escapeHTML(acc.username)}</strong> • Password: <strong class="text-slate-800">${escapeHTML(acc.password)}</strong>
+                <div class="text-[11px] font-mono text-slate-600 mt-0.5">
+                  Username: <strong>${escapeHTML(acc.username)}</strong> • Password: <strong>${escapeHTML(acc.password)}</strong>
                 </div>
               </div>
-
               <div class="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onclick="promptChangeAccountPassword('${escapeHTML(acc.id)}')"
-                  class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-[11px]"
+                  onclick="resetAccountPassword('${escapeHTML(acc.id)}')"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]"
                 >
-                  Ganti Pass
+                  Ubah Password
                 </button>
                 ${
-                  !isMaster && !isSelf
+                  !isMaster
                     ? `
-                <button
-                  type="button"
-                  onclick="toggleAccountActive('${escapeHTML(acc.id)}')"
-                  class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]"
-                >
-                  ${acc.active === false ? "Aktifkan" : "Nonaktifkan"}
-                </button>
-                <button
-                  type="button"
-                  onclick="deleteUserAccount('${escapeHTML(acc.id)}')"
-                  class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px]"
-                >
-                  Hapus
-                </button>
-                `
-                    : `<span class="text-[10.5px] text-slate-400 font-semibold px-2">Akun Utama</span>`
+                      <button
+                        type="button"
+                        onclick="toggleAccountStatus('${escapeHTML(acc.id)}')"
+                        class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px]"
+                      >
+                        ${acc.active === false ? "Aktifkan" : "Nonaktifkan"}
+                      </button>
+                      <button
+                        type="button"
+                        onclick="deleteUserAccount('${escapeHTML(acc.id)}')"
+                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]"
+                      >
+                        Hapus
+                      </button>
+                    `
+                    : ""
                 }
               </div>
             </div>
@@ -4406,7 +4282,7 @@
       const assignedBranch = document.getElementById("new-acc-branch").value;
 
       if ((appState.accounts || []).some((a) => a.username.toLowerCase() === username)) {
-        showToast(`Username "${username}" sudah digunakan.`, "warning");
+        showToast(`Username "${username}" sudah dipakai akun lain.`, "warning");
         return;
       }
 
@@ -4416,118 +4292,209 @@
         password,
         fullName,
         role,
-        assignedBranch,
+        assignedBranch: role === "ADMIN" ? "ALL" : assignedBranch,
         active: true
       });
 
+      saveAppState();
       document.getElementById("new-acc-name").value = "";
       document.getElementById("new-acc-username").value = "";
       document.getElementById("new-acc-password").value = "";
+      renderAccountsList();
+      showToast(`Akun "${username}" (${role}) berhasil dibuat & disinkronkan!`, "success");
+    }
+
+    function toggleAccountStatus(accId) {
+      if (!requireAdminAction()) return;
+      const acc = appState.accounts.find((a) => a.id === accId);
+      if (!acc || acc.id === "acc-admin-master") return;
+      acc.active = acc.active === false;
       saveAppState();
       renderAccountsList();
-      showToast(`Akun "${fullName}" (@${username}) berhasil dibuat!`, "success");
+      showToast(`Status akun ${acc.username} diperbarui.`, "info");
     }
 
-    function promptChangeAccountPassword(accountId) {
+    function resetAccountPassword(accId) {
       if (!requireAdminAction()) return;
-      const acc = (appState.accounts || []).find((a) => a.id === accountId);
+      const acc = appState.accounts.find((a) => a.id === accId);
       if (!acc) return;
-
-      const modal = document.getElementById("confirm-modal");
-      document.getElementById("confirm-modal-title").textContent = `Ganti Password — @${acc.username}`;
-      document.getElementById("confirm-modal-message").innerHTML = `
-        Masukkan password baru untuk akun <strong>${escapeHTML(acc.fullName)}</strong>:
-        <input type="text" id="inline-new-pass-input" value="${escapeHTML(acc.password)}" class="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold text-slate-900" />
-      `;
-      document.getElementById("confirm-modal-guard-wrap").classList.add("hidden");
-      const okBtn = document.getElementById("confirm-modal-ok-btn");
-      okBtn.disabled = false;
-      okBtn.textContent = "Simpan Password";
-      okBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-vdl-700 hover:bg-vdl-800 text-white transition";
-      okBtn.onclick = function () {
-        const val = document.getElementById("inline-new-pass-input").value.trim();
-        if (!val) {
-          showToast("Password tidak boleh kosong.", "warning");
-          return;
-        }
-        acc.password = val;
-        if (currentUser && currentUser.id === acc.id) {
-          currentUser.password = val;
-          try {
-            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
-          } catch (e) {}
-        }
-        saveAppState();
-        closeConfirmModal();
-        renderAccountsList();
-        showToast(`Password akun @${acc.username} berhasil diubah.`, "success");
-      };
-      modal.classList.remove("hidden");
-      refreshIcons();
-    }
-
-    function toggleAccountActive(accountId) {
-      if (!requireAdminAction()) return;
-      const acc = (appState.accounts || []).find((a) => a.id === accountId);
-      if (!acc) return;
-      acc.active = acc.active === false ? true : false;
-      saveAppState();
-      renderAccountsList();
-      showToast(`Status akun @${acc.username} diubah menjadi ${acc.active ? "Aktif" : "Nonaktif"}.`, "info");
-    }
-
-    function deleteUserAccount(accountId) {
-      if (!requireAdminAction()) return;
-      const acc = (appState.accounts || []).find((a) => a.id === accountId);
-      if (!acc) return;
-
+      const generated = "vdl" + Math.floor(1000 + Math.random() * 9000);
       openConfirmModal(
-        "Hapus Akun Login?",
-        `Apakah Anda yakin ingin menghapus akun "${acc.fullName}" (@${acc.username})?`,
+        `Reset Password Akun "${acc.username}"?`,
+        `Password baru untuk akun "${acc.fullName}" (${acc.username}) akan diatur menjadi: ${generated}`,
         () => {
-          appState.accounts = appState.accounts.filter((a) => a.id !== accountId);
+          acc.password = generated;
           saveAppState();
           renderAccountsList();
-          showToast(`Akun @${acc.username} telah dihapus.`, "info");
+          showToast(`Password baru ${acc.username}: ${generated}`, "success");
         },
-        { variant: "danger", okLabel: "Ya, Hapus Akun" }
+        { okLabel: "Ya, Ubah Password" }
       );
     }
 
-    // ==================== 14. DIALOG VERIFIKASI YA/TIDAK & RESET DEFAULT ====================
-    function openConfirmModal(title, message, onConfirm, options = {}) {
-      const {
-        variant = "primary",
-        okLabel = "Ya, Lanjutkan",
-        requireCheck = false,
-        checkLabel = "Saya mengerti dan yakin ingin melanjutkan tindakan ini."
-      } = options;
+    function deleteUserAccount(accId) {
+      if (!requireAdminAction()) return;
+      const acc = appState.accounts.find((a) => a.id === accId);
+      if (!acc || acc.id === "acc-admin-master") return;
+      openConfirmModal(
+        "Hapus Akun Login?",
+        `Yakin ingin menghapus akun "${acc.fullName}" (${acc.username})?`,
+        () => {
+          appState.accounts = appState.accounts.filter((a) => a.id !== accId);
+          saveAppState();
+          renderAccountsList();
+          showToast(`Akun ${acc.username} berhasil dihapus.`, "info");
+        },
+        { okLabel: "Ya, Hapus Akun", danger: true }
+      );
+    }
 
+    // ==================== 15. NORMALISASI KODE BARCODE & RESET DATA DEFAULT ====================
+    function openNormalizeBarcodeModal() {
+      if (!requireAdminAction()) return;
+      updateNormalizePreview();
+      document.getElementById("normalize-barcode-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeNormalizeBarcodeModal() {
+      document.getElementById("normalize-barcode-modal").classList.add("hidden");
+    }
+
+    function computeNormalizedBarcodes(mode) {
+      const branchCounters = {};
+      return appState.equipments.map((eq) => {
+        const prefix = extractBranchShortPrefix(eq.branchCode);
+        branchCounters[prefix] = (branchCounters[prefix] || 0) + 1;
+
+        let newCode = eq.barcode;
+        if (mode === "SHORT_KEEP_NUM") {
+          newCode = toShortBarcode(eq.barcode, eq.branchCode);
+        } else if (mode === "SHORT_REINDEX") {
+          newCode = `${prefix}-${String(branchCounters[prefix]).padStart(3, "0")}`;
+        } else if (mode === "LONG_KEEP_NUM") {
+          newCode = toLongBarcode(eq.barcode, eq.branchCode);
+        }
+
+        return {
+          id: eq.id,
+          name: eq.name,
+          branchCode: eq.branchCode,
+          oldCode: eq.barcode,
+          newCode,
+          changed: eq.barcode !== newCode
+        };
+      });
+    }
+
+    function updateNormalizePreview() {
+      const mode = document.getElementById("normalize-mode-select").value;
+      const plan = computeNormalizedBarcodes(mode);
+      const changedCount = plan.filter((p) => p.changed).length;
+
+      document.getElementById("normalize-summary-info").textContent =
+        changedCount > 0
+          ? `Ditemukan ${changedCount} dari ${plan.length} unit yang akan diperbarui format kode barcodenya.`
+          : `Seluruh ${plan.length} unit sudah sesuai dengan format yang dipilih.`;
+
+      document.getElementById("normalize-preview-tbody").innerHTML = plan
+        .map(
+          (p) => `
+          <tr>
+            <td class="p-2.5">
+              <div class="font-bold text-slate-900">${escapeHTML(p.name)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHTML(p.branchCode)}</div>
+            </td>
+            <td class="p-2.5 font-mono text-slate-600">${escapeHTML(p.oldCode)}</td>
+            <td class="p-2.5 font-mono font-extrabold text-vdl-800">${escapeHTML(p.newCode)}</td>
+            <td class="p-2.5">
+              ${
+                p.changed
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Akan Diubah</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Sudah Sesuai</span>`
+              }
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function applyNormalizeBarcodes() {
+      if (!requireAdminAction()) return;
+      const mode = document.getElementById("normalize-mode-select").value;
+      const plan = computeNormalizedBarcodes(mode);
+      const changedCount = plan.filter((p) => p.changed).length;
+
+      if (changedCount === 0) {
+        showToast("Semua kode barcode sudah sesuai format.", "info");
+        closeNormalizeBarcodeModal();
+        return;
+      }
+
+      const planMap = new Map(plan.map((p) => [p.id, p.newCode]));
+      appState.equipments.forEach((eq) => {
+        if (planMap.has(eq.id)) {
+          eq.barcode = planMap.get(eq.id);
+        }
+      });
+
+      saveAppState();
+      closeNormalizeBarcodeModal();
+      renderDashboard();
+      showToast(`${changedCount} kode barcode berhasil dinormalisasi!`, "success");
+    }
+
+    function confirmResetDefault() {
+      if (!requireAdminAction()) return;
+      const oldIds = appState.equipments.map((e) => e.id);
+      openConfirmModal(
+        "Reset Data ke Default VDL Fatmawati?",
+        "Tindakan ini akan mengembalikan seluruh daftar inventaris ke 19 unit default VDL Jakarta Fatmawati dan menghapus log/mutasi tambahan yang belum di-export.",
+        () => {
+          appState.branches = createDefaultBranches();
+          appState.equipments = createDefaultEquipments();
+          selectedBranch = "ALL";
+          saveAppState({ deletedEquipmentIds: oldIds });
+          renderDashboard();
+          showToast("Data berhasil dikembalikan ke 19 unit default VDL Jakarta Fatmawati.", "success");
+        },
+        {
+          okLabel: "Ya, Reset Data Default",
+          danger: true,
+          guardText: "Saya mengerti dan yakin ingin mereset seluruh data ke pengaturan awal."
+        }
+      );
+    }
+
+    // ==================== 16. DIALOG VERIFIKASI YA / TIDAK & TOAST ====================
+    function openConfirmModal(title, message, onConfirm, options = {}) {
       document.getElementById("confirm-modal-title").textContent = title;
       document.getElementById("confirm-modal-message").textContent = message;
+      confirmModalCallback = onConfirm;
+
+      const okBtn = document.getElementById("confirm-modal-ok-btn");
+      okBtn.textContent = options.okLabel || "Ya, Lanjutkan";
+      okBtn.className = options.danger
+        ? "px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition disabled:opacity-40"
+        : "px-4 py-2 rounded-xl text-xs font-bold bg-vdl-700 hover:bg-vdl-800 text-white transition disabled:opacity-40";
 
       const guardWrap = document.getElementById("confirm-modal-guard-wrap");
       const guardCheck = document.getElementById("confirm-modal-guard-check");
-      const okBtn = document.getElementById("confirm-modal-ok-btn");
+      const guardLabel = document.getElementById("confirm-modal-guard-label");
 
-      guardCheck.checked = false;
-      if (requireCheck) {
+      if (options.guardText) {
         guardWrap.classList.remove("hidden");
-        document.getElementById("confirm-modal-guard-label").textContent = checkLabel;
+        guardLabel.textContent = options.guardText;
+        guardCheck.checked = false;
         okBtn.disabled = true;
       } else {
         guardWrap.classList.add("hidden");
+        guardCheck.checked = false;
         okBtn.disabled = false;
       }
 
-      okBtn.textContent = okLabel;
-      okBtn.className =
-        variant === "danger"
-          ? "px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition disabled:opacity-40"
-          : "px-4 py-2 rounded-xl text-xs font-bold bg-vdl-700 hover:bg-vdl-800 text-white transition disabled:opacity-40";
-
-      confirmModalCallback = onConfirm;
-      okBtn.onclick = function () {
+      okBtn.onclick = () => {
         const cb = confirmModalCallback;
         closeConfirmModal();
         if (typeof cb === "function") cb();
@@ -4538,8 +4505,9 @@
     }
 
     function onConfirmGuardCheckChange() {
-      const checked = document.getElementById("confirm-modal-guard-check").checked;
-      document.getElementById("confirm-modal-ok-btn").disabled = !checked;
+      const guardCheck = document.getElementById("confirm-modal-guard-check");
+      const okBtn = document.getElementById("confirm-modal-ok-btn");
+      okBtn.disabled = !guardCheck.checked;
     }
 
     function closeConfirmModal() {
@@ -4547,119 +4515,68 @@
       confirmModalCallback = null;
     }
 
-    function confirmResetDefault() {
-      if (!requireAdminAction()) return;
-      openConfirmModal(
-        "Verifikasi Reset Data ke Default Aktual",
-        "PERINGATAN: Seluruh perubahan inventaris, catatan log maintenance, dan riwayat mutasi lokal Anda akan dihapus dan diganti kembali dengan 19 unit alat kesehatan default pada VDL Jakarta Fatmawati (VDL-FTM).",
-        () => {
-          const preservedAccounts = appState.accounts || createDefaultAccounts();
-          appState = createDefaultState();
-          appState.accounts = preservedAccounts;
-          selectedBranch = "ALL";
-          saveAppState();
-          renderDashboard();
-          showToast("Data berhasil di-reset ke 19 unit aktual VDL Jakarta Fatmawati.", "success");
-        },
-        {
-          variant: "danger",
-          okLabel: "Ya, Reset Data Default",
-          requireCheck: true,
-          checkLabel: "Saya mengerti dan yakin ingin mereset seluruh data lokal ke 19 data default VDL-FTM."
-        }
-      );
-    }
-
-    // ==================== 15. ICONS & TOAST ====================
-    function refreshIcons() {
-      if (window.lucide && typeof window.lucide.createIcons === "function") {
-        window.lucide.createIcons();
-      }
-    }
-
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
       if (!container) return;
 
+      const palette = {
+        success: "bg-emerald-900 border-emerald-700 text-white",
+        warning: "bg-amber-900 border-amber-700 text-white",
+        error: "bg-rose-900 border-rose-700 text-white",
+        info: "bg-slate-900 border-slate-700 text-white"
+      };
+
       const toast = document.createElement("div");
-      const styles = {
-        success: "bg-emerald-900 text-white border-emerald-700",
-        error: "bg-rose-900 text-white border-rose-700",
-        warning: "bg-amber-900 text-white border-amber-700",
-        info: "bg-slate-900 text-white border-slate-700"
-      };
-      const icons = {
-        success: "check-circle-2",
-        error: "alert-octagon",
-        warning: "alert-triangle",
-        info: "info"
-      };
-
-      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold animate-modal ${
-        styles[type] || styles.info
+      toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-xl text-xs font-bold flex items-center justify-between gap-3 animate-modal ${
+        palette[type] || palette.info
       }`;
-      toast.innerHTML = `
-        <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0 mt-0.5"></i>
-        <span class="leading-snug">${escapeHTML(message)}</span>
-      `;
-
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
       container.appendChild(toast);
-      refreshIcons();
 
       setTimeout(() => {
         toast.style.opacity = "0";
-        toast.style.transform = "translateY(6px)";
-        toast.style.transition = "all 0.2s ease";
-        setTimeout(() => toast.remove(), 220);
-      }, 3600);
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3400);
     }
 
-    // ==================== 16. INISIALISASI APLIKASI ====================
+    // ==================== 17. INISIALISASI APLIKASI ====================
     function initApp() {
+      appState = loadAppState();
+      lastKnownEquipmentIds = (appState.equipments || []).map((e) => e.id);
+
       try {
-        loadAppState();
-        lastKnownEquipmentIds = (appState?.equipments || []).map((e) => e.id);
-        restoreSessionUser();
-        applySessionUI();
-        if (currentUser) {
-          renderDashboard();
-        }
-        refreshIcons();
-      } catch (err) {
-        console.error("Gagal inisialisasi aplikasi:", err);
-      }
-    }
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        [
-          "photo-lightbox-modal",
-          "confirm-modal",
-          "cloud-config-modal",
-          "accounts-modal",
-          "normalize-barcode-modal",
-          "branch-modal",
-          "profile-modal",
-          "import-modal",
-          "batch-sticker-modal",
-          "sticker-modal",
-          "transfer-modal",
-          "log-modal",
-          "equipment-modal"
-        ].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el && !el.classList.contains("hidden")) {
-            el.classList.add("hidden");
+        const savedSession = sessionStorage.getItem(SESSION_USER_KEY);
+        if (savedSession) {
+          const parsedUser = JSON.parse(savedSession);
+          const validAcc = (appState.accounts || []).find(
+            (a) => a.username === parsedUser.username && a.active !== false
+          );
+          if (validAcc) {
+            currentUser = { ...validAcc };
+            if (!isAdminUser() && currentUser.assignedBranch && currentUser.assignedBranch !== "ALL") {
+              selectedBranch = currentUser.assignedBranch;
+            }
           }
-        });
-      }
-    });
+        }
+      } catch (e) {}
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initApp);
-    } else {
-      initApp();
+      applySessionUI();
+      if (currentUser) {
+        renderDashboard();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closePhotoLightbox();
+          closeConfirmModal();
+        }
+      });
+
+      refreshIcons();
     }
+
+    initApp();
   </script>
 </body>
 </html>
