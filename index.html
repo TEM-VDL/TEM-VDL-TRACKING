@@ -237,6 +237,16 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
                   Unit Elektromedis • ATEM
                 </span>
+                <button
+                  type="button"
+                  id="cloud-sync-badge"
+                  onclick="openCloudConfigModal()"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30 transition inline-flex items-center gap-1"
+                  title="Klik untuk konfigurasi koneksi Firebase Cloud"
+                >
+                  <i data-lucide="cloud" class="w-3 h-3"></i>
+                  <span id="cloud-sync-label">Cloud: Memeriksa...</span>
+                </button>
               </div>
               <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
                 VDL-ATEM MedTrack
@@ -1422,10 +1432,307 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 13: KONFIGURASI FIREBASE CLOUD (UNTUK HOSTING MANDIRI) ==================== -->
+  <div id="cloud-config-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="cloud-cog" class="w-5 h-5 text-sky-300"></i>
+          <div>
+            <h3 class="text-base font-extrabold">Koneksi Cloud Sinkronisasi Multi-Cabang</h3>
+            <p class="text-[11px] text-slate-300">Hubungkan ke project Firebase Anda saat di-hosting di Vercel / GitHub Pages</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCloudConfigModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div id="cloud-status-detail-box" class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-vdl-950 font-semibold">
+          Status saat ini: Memeriksa koneksi...
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block font-bold text-slate-700">
+            Tempel JSON <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">firebaseConfig</code> dari Firebase Console:
+          </label>
+          <textarea
+            id="firebase-config-textarea"
+            rows="6"
+            placeholder='{"apiKey": "AIzaSy...", "authDomain": "vdl-atem.firebaseapp.com", "projectId": "vdl-atem", "storageBucket": "vdl-atem.appspot.com", "messagingSenderId": "...", "appId": "..."}'
+            class="w-full p-3 rounded-xl border border-slate-300 font-mono text-[11px] focus:ring-2 focus:ring-vdl-500 focus:outline-none"
+          ></textarea>
+          <p class="text-[11px] text-slate-500">
+            Catatan: Di Firebase Console, aktifkan <strong>Authentication (Anonymous)</strong> dan <strong>Cloud Firestore</strong>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+          <button
+            type="button"
+            onclick="clearCustomFirebaseConfig()"
+            class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"
+          >
+            Putuskan Koneksi Custom
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-bold">
+              Tutup
+            </button>
+            <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-2 rounded-xl bg-vdl-700 hover:bg-vdl-800 text-white font-bold">
+              Simpan &amp; Hubungkan Cloud
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <!-- ==================== APPLICATION SCRIPT + FIREBASE REALTIME SYNC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CUSTOM_FB_CONFIG_KEY = "vdl_atem_custom_firebase_config_v1";
+    const APP_ID = typeof __app_id !== "undefined" ? __app_id : "vdl-atem-medtrack";
+
+    // Konfigurasi Firebase Permanen Vitu DigiLab (vdl-tem-monitoring)
+    const DEFAULT_VDL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDaojp3Kig_wBtWpUUfY5G8nRHR3wfMf6s",
+      authDomain: "vdl-tem-monitoring.firebaseapp.com",
+      projectId: "vdl-tem-monitoring",
+      storageBucket: "vdl-tem-monitoring.firebasestorage.app",
+      messagingSenderId: "672259718049",
+      appId: "1:672259718049:web:686c8eee31d50e2b8aa9e0",
+      measurementId: "G-0EJ3JB3Z64"
+    };
+
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let unsubSettings = null;
+    let unsubEquipments = null;
+    let isRemoteApplying = false;
+
+    function getResolvedFirebaseConfig() {
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        try {
+          return typeof __firebase_config === "string" ? JSON.parse(__firebase_config) : __firebase_config;
+        } catch (e) {}
+      }
+      try {
+        const saved = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return DEFAULT_VDL_FIREBASE_CONFIG;
+    }
+
+    function updateCloudBadgeUI(connected, labelText) {
+      const badge = document.getElementById("cloud-sync-badge");
+      const label = document.getElementById("cloud-sync-label");
+      const detailBox = document.getElementById("cloud-status-detail-box");
+      if (!badge || !label) return;
+
+      label.textContent = labelText;
+      if (connected) {
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/35 transition inline-flex items-center gap-1";
+        if (detailBox) {
+          detailBox.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-semibold";
+          detailBox.textContent = `Terhubung Real-Time ke Cloud (${labelText}). Semua perubahan otomatis sinkron ke seluruh cabang.`;
+        }
+      } else {
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40 hover:bg-amber-500/35 transition inline-flex items-center gap-1";
+        if (detailBox) {
+          detailBox.className = "p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 font-semibold";
+          detailBox.textContent = `Mode Offline / Belum Terhubung (${labelText}). Klik tombol di bawah untuk menempel konfigurasi Firebase Anda.`;
+        }
+      }
+    }
+
+    // Fungsi global sinkronisasi saat appState berubah secara lokal
+    window.syncAppStateToCloud = async function (stateSnapshot, options = {}) {
+      if (!fbDb || !fbUser || isRemoteApplying) return;
+      try {
+        const settingsRef = doc(fbDb, "artifacts", APP_ID, "public", "data", "vdl_settings", "main");
+        await setDoc(settingsRef, {
+          profile: stateSnapshot.profile || {},
+          accounts: stateSnapshot.accounts || [],
+          branches: stateSnapshot.branches || [],
+          updatedAt: Date.now()
+        });
+
+        const eqCollection = collection(fbDb, "artifacts", APP_ID, "public", "data", "vdl_equipments");
+        const currentIds = new Set();
+        const writePromises = [];
+
+        for (const eq of stateSnapshot.equipments || []) {
+          currentIds.add(eq.id);
+          const cleanEq = JSON.parse(JSON.stringify(eq));
+          writePromises.push(setDoc(doc(eqCollection, eq.id), cleanEq));
+        }
+
+        if (Array.isArray(options.deletedEquipmentIds)) {
+          for (const delId of options.deletedEquipmentIds) {
+            if (!currentIds.has(delId)) {
+              writePromises.push(deleteDoc(doc(eqCollection, delId)));
+            }
+          }
+        }
+
+        await Promise.all(writePromises);
+      } catch (err) {
+        console.error("Gagal menyinkronkan ke cloud:", err);
+      }
+    };
+
+    window.openCloudConfigModal = function () {
+      const textarea = document.getElementById("firebase-config-textarea");
+      try {
+        const saved = localStorage.getItem(CUSTOM_FB_CONFIG_KEY);
+        if (saved) {
+          textarea.value = JSON.stringify(JSON.parse(saved), null, 2);
+        } else {
+          textarea.value = JSON.stringify(DEFAULT_VDL_FIREBASE_CONFIG, null, 2);
+        }
+      } catch (e) {}
+      document.getElementById("cloud-config-modal").classList.remove("hidden");
+      if (typeof window.refreshIcons === "function") window.refreshIcons();
+    };
+
+    window.closeCloudConfigModal = function () {
+      document.getElementById("cloud-config-modal").classList.add("hidden");
+    };
+
+    window.saveCustomFirebaseConfig = function () {
+      const raw = document.getElementById("firebase-config-textarea").value.trim();
+      try {
+        // Mendukung copy-paste baik JSON murni maupun potongan objek JS dari Firebase Console
+        const normalized = raw
+          .replace(/const\s+firebaseConfig\s*=\s*/i, "")
+          .replace(/;+\s*$/, "")
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"');
+        const parsed = JSON.parse(normalized);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error("apiKey atau projectId tidak ditemukan.");
+        }
+        localStorage.setItem(CUSTOM_FB_CONFIG_KEY, JSON.stringify(parsed));
+        window.closeCloudConfigModal();
+        initFirebaseCloudSync();
+        if (typeof window.showToast === "function") {
+          window.showToast("Konfigurasi Firebase disimpan! Menghubungkan ke cloud...", "success");
+        }
+      } catch (err) {
+        if (typeof window.showToast === "function") {
+          window.showToast("Format firebaseConfig tidak valid. Pastikan menyalin seluruh objek { apiKey: ... }.", "error");
+        }
+      }
+    };
+
+    window.clearCustomFirebaseConfig = function () {
+      localStorage.removeItem(CUSTOM_FB_CONFIG_KEY);
+      if (unsubSettings) unsubSettings();
+      if (unsubEquipments) unsubEquipments();
+      fbDb = null;
+      fbUser = null;
+      updateCloudBadgeUI(false, "Cloud: Lokal (Offline)");
+      window.closeCloudConfigModal();
+      if (typeof window.showToast === "function") {
+        window.showToast("Koneksi custom Firebase diputuskan.", "info");
+      }
+    };
+
+    async function initFirebaseCloudSync() {
+      const config = getResolvedFirebaseConfig();
+      if (!config) {
+        updateCloudBadgeUI(false, "Cloud: Klik Atur Firebase");
+        return;
+      }
+
+      try {
+        updateCloudBadgeUI(false, "Cloud: Menghubungkan...");
+        fbApp = initializeApp(config, "vdl-atem-app-" + Date.now());
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(fbAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(fbAuth);
+        }
+
+        onAuthStateChanged(fbAuth, async (user) => {
+          fbUser = user;
+          if (!user) return;
+
+          updateCloudBadgeUI(true, `Cloud Live (${config.projectId || "VDL"})`);
+
+          const settingsRef = doc(fbDb, "artifacts", APP_ID, "public", "data", "vdl_settings", "main");
+          const eqColRef = collection(fbDb, "artifacts", APP_ID, "public", "data", "vdl_equipments");
+
+          // Inisialisasi data awal ke cloud jika database cloud masih kosong
+          const snapSettings = await getDoc(settingsRef);
+          if (!snapSettings.exists() && window.getAppStateSnapshot) {
+            await window.syncAppStateToCloud(window.getAppStateSnapshot());
+          }
+
+          if (unsubSettings) unsubSettings();
+          if (unsubEquipments) unsubEquipments();
+
+          unsubSettings = onSnapshot(
+            settingsRef,
+            (docSnap) => {
+              if (!docSnap.exists() || !window.applyRemoteCloudData) return;
+              const data = docSnap.data();
+              isRemoteApplying = true;
+              window.applyRemoteCloudData({
+                profile: data.profile,
+                accounts: data.accounts,
+                branches: data.branches
+              });
+              isRemoteApplying = false;
+            },
+            (err) => {
+              console.error("Error listener settings:", err);
+              updateCloudBadgeUI(false, "Cloud: Cek Rules Firestore");
+            }
+          );
+
+          unsubEquipments = onSnapshot(
+            eqColRef,
+            (querySnap) => {
+              if (!window.applyRemoteCloudData) return;
+              const items = [];
+              querySnap.forEach((d) => items.push(d.data()));
+              if (items.length > 0) {
+                isRemoteApplying = true;
+                window.applyRemoteCloudData({ equipments: items });
+                isRemoteApplying = false;
+              }
+            },
+            (err) => {
+              console.error("Error listener equipments:", err);
+              updateCloudBadgeUI(false, "Cloud: Cek Rules Firestore");
+            }
+          );
+        });
+      } catch (err) {
+        console.error("Inisialisasi Firebase gagal:", err);
+        updateCloudBadgeUI(false, "Cloud: Konfigurasi Error");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(initFirebaseCloudSync, 150);
+    });
+  </script>
+
   <script>
     const STORAGE_KEY = "vdl_atem_medtrack_v9";
     const LEGACY_STORAGE_KEYS = ["vdl_atem_medtrack_v8", "vdl_atem_medtrack_v7"];
@@ -1439,8 +1746,34 @@
     let parsedImportRows = [];
     let confirmModalCallback = null;
     let pendingLogPhotos = [];
+    let lastKnownEquipmentIds = [];
 
-    // ==================== 1. AUTHENTICATION & ROLE-BASED ACCESS CONTROL ====================
+    window.getAppStateSnapshot = function () {
+      return appState;
+    };
+
+    window.applyRemoteCloudData = function (patch) {
+      if (!appState) return;
+      if (patch.profile) appState.profile = patch.profile;
+      if (Array.isArray(patch.accounts) && patch.accounts.length > 0) {
+        appState.accounts = patch.accounts;
+      }
+      if (Array.isArray(patch.branches) && patch.branches.length > 0) {
+        appState.branches = patch.branches;
+      }
+      if (Array.isArray(patch.equipments)) {
+        appState.equipments = patch.equipments;
+        lastKnownEquipmentIds = appState.equipments.map((e) => e.id);
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      if (currentUser) {
+        renderDashboard();
+      }
+    };
+
+    // ==================== 1. AUTENTIKASI & ROLE-BASED ACCESS CONTROL ====================
     function createDefaultAccounts() {
       return [
         {
@@ -1456,7 +1789,7 @@
           id: "acc-staff-ftm",
           username: "staff-ftm",
           password: "vdl123",
-          fullName: "Operator VDL Jakarta Fatmawati",
+          fullName: "Teknisi VDL Fatmawati",
           role: "OPERATOR",
           assignedBranch: "VDL-FTM",
           active: true
@@ -1465,7 +1798,7 @@
           id: "acc-staff-vdl",
           username: "staff-vdl",
           password: "vdl123",
-          fullName: "Teknisi / Operator Vitu DigiLab",
+          fullName: "Operator Lintas Cabang VDL",
           role: "OPERATOR",
           assignedBranch: "ALL",
           active: true
@@ -1479,7 +1812,10 @@
 
     function requireAdminAction() {
       if (isAdminUser()) return true;
-      showToast("Akses ditolak: Tindakan ini hanya diizinkan untuk Admin Utama ATEM.", "error");
+      showToast(
+        "Akses dibatasi! Akun Operator hanya dapat mengisi Log Maintenance, Cetak Barcode & Export Data.",
+        "warning"
+      );
       return false;
     }
 
@@ -1492,51 +1828,57 @@
     function handleLoginSubmit(event) {
       event.preventDefault();
       const username = document.getElementById("login-username").value.trim().toLowerCase();
-      const password = document.getElementById("login-password").value;
-      const errBox = document.getElementById("login-error-box");
+      const password = document.getElementById("login-password").value.trim();
+      const errorBox = document.getElementById("login-error-box");
 
-      const accounts = Array.isArray(appState.accounts) ? appState.accounts : createDefaultAccounts();
-      const matched = accounts.find(
+      const matched = (appState.accounts || []).find(
         (acc) => acc.username.toLowerCase() === username && acc.password === password
       );
 
       if (!matched) {
-        errBox.textContent = "Username atau Password tidak sesuai. Silakan periksa kembali.";
-        errBox.classList.remove("hidden");
+        errorBox.textContent = "Username atau password salah. Silakan periksa kembali kredensial Anda.";
+        errorBox.classList.remove("hidden");
         return;
       }
 
       if (matched.active === false) {
-        errBox.textContent = "Akun ini sedang dinonaktifkan oleh Admin Utama ATEM.";
-        errBox.classList.remove("hidden");
+        errorBox.textContent = "Akun ini sedang dinonaktifkan oleh Admin Utama ATEM.";
+        errorBox.classList.remove("hidden");
         return;
       }
 
-      errBox.classList.add("hidden");
+      errorBox.classList.add("hidden");
       currentUser = { ...matched };
-      try {
-        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
-      } catch (e) {}
-
-      if (currentUser.assignedBranch && currentUser.assignedBranch !== "ALL") {
+      if (!isAdminUser() && currentUser.assignedBranch && currentUser.assignedBranch !== "ALL") {
         selectedBranch = currentUser.assignedBranch;
       } else {
         selectedBranch = "ALL";
       }
 
+      try {
+        sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
+      } catch (e) {}
+
       applySessionUI();
       renderDashboard();
-      showToast(`Selamat datang, ${currentUser.fullName} (${isAdminUser() ? "Admin ATEM" : "Operator Terbatas"})!`, "success");
+      showToast(`Selamat datang, ${currentUser.fullName}!`, "success");
     }
 
     function logoutUser() {
-      currentUser = null;
-      try {
-        sessionStorage.removeItem(SESSION_USER_KEY);
-      } catch (e) {}
-      document.getElementById("login-password").value = "";
-      applySessionUI();
-      showToast("Anda telah keluar dari sesi aplikasi.", "info");
+      openConfirmModal(
+        "Keluar dari Akun?",
+        "Apakah Anda yakin ingin keluar dari sesi login VDL-ATEM MedTrack?",
+        () => {
+          currentUser = null;
+          try {
+            sessionStorage.removeItem(SESSION_USER_KEY);
+          } catch (e) {}
+          document.getElementById("login-password").value = "";
+          applySessionUI();
+          showToast("Anda telah keluar dari sistem.", "info");
+        },
+        { okLabel: "Ya, Keluar" }
+      );
     }
 
     function applySessionUI() {
@@ -1555,131 +1897,153 @@
 
       const admin = isAdminUser();
       document.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
-        if (admin) {
-          el.classList.remove("hidden");
-        } else {
-          el.classList.add("hidden");
-        }
+        el.classList.toggle("hidden", !admin);
       });
 
       const opPill = document.getElementById("operator-permission-pill");
       if (opPill) {
-        if (admin) opPill.classList.add("hidden");
-        else opPill.classList.remove("hidden");
+        opPill.classList.toggle("hidden", admin);
       }
 
-      const initials = (currentUser.fullName || "AT")
-        .split(" ")
-        .slice(0, 2)
-        .map((w) => w[0] || "")
-        .join("")
-        .toUpperCase();
-      document.getElementById("header-avatar-initials").textContent = initials || "AT";
-
-      const roleBadge = document.getElementById("header-role-badge");
-      if (admin) {
-        roleBadge.textContent = "ADMIN ATEM (FULL)";
-        roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30";
-      } else {
-        const branchScopeText = currentUser.assignedBranch && currentUser.assignedBranch !== "ALL" ? ` • ${currentUser.assignedBranch}` : "";
-        roleBadge.textContent = `OPERATOR TERBATAS${branchScopeText}`;
-        roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/30";
+      const badge = document.getElementById("header-role-badge");
+      if (badge) {
+        if (admin) {
+          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30";
+          badge.textContent = "ADMIN ATEM";
+        } else {
+          const branchTag =
+            currentUser.assignedBranch && currentUser.assignedBranch !== "ALL"
+              ? ` • ${currentUser.assignedBranch}`
+              : "";
+          badge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/30";
+          badge.textContent = `OPERATOR${branchTag}`;
+        }
       }
+
+      const initialsEl = document.getElementById("header-avatar-initials");
+      if (initialsEl) {
+        const words = String(currentUser.fullName || "AT").trim().split(/\s+/);
+        initialsEl.textContent = words
+          .slice(0, 2)
+          .map((w) => w[0] || "")
+          .join("")
+          .toUpperCase();
+      }
+
+      refreshIcons();
     }
 
-    // ==================== 2. CODE 128 ENCODER & 203 DPI RENDERER ====================
+    // ==================== 2. ENCODER CODE 128, FORMAT BARCODE & NORMALISASI ====================
     const CODE128_PATTERNS = [
-      "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
-      "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
-      "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
-      "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
-      "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
-      "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
-      "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
-      "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
-      "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
-      "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
-      "114131","311141","411131","211412","211214","211232","2331112"
+      "11011001100", "11001101100", "11001100110", "10010011000", "10010001100",
+      "10001001100", "10011001000", "10011000100", "10001100100", "11001001000",
+      "11001000100", "11000100100", "10110011100", "10011011100", "10011001110",
+      "10111001100", "10011101100", "10011100110", "11001110010", "11001011100",
+      "11001001110", "11011100100", "11001110100", "11101101110", "11101001100",
+      "11100101100", "11100100110", "11101100100", "11100110100", "11100110010",
+      "11011011000", "11011000110", "11000110110", "10100011000", "10001011000",
+      "10001000110", "10110001000", "10001101000", "10001100010", "11010001000",
+      "11000101000", "11000100010", "10110111000", "10110001110", "10001101110",
+      "10111011000", "10111000110", "10001110110", "11101110110", "11010001110",
+      "11000101110", "11011101000", "11011100010", "11011101110", "11101011000",
+      "11101000110", "11100010110", "11101101000", "11101100010", "11100011010",
+      "11101111010", "11001000010", "11110001010", "10100110000", "10100001100",
+      "10010110000", "10010000110", "10000101100", "10000100110", "10110010000",
+      "10110000100", "10011010000", "10011000010", "10000110100", "10000110010",
+      "11000010010", "11001010000", "11110111010", "11000010100", "10001111010",
+      "10100111100", "10010111100", "10010011110", "10111100100", "10011110100",
+      "10011110010", "11110100100", "11110010100", "11110010010", "11011011110",
+      "11011110110", "11110110110", "10101111000", "10100011110", "10001011110",
+      "10111101000", "10111100010", "11110101000", "11110100010", "10111011110",
+      "10111101110", "11101011110", "11110101110", "11010000100", "11010010000",
+      "11010011100", "1100011101011"
     ];
+    const CODE128_START_B = 104;
+    const CODE128_STOP = 106;
 
     function encodeCode128(text) {
-      const clean = String(text || "VDL-001").replace(/[^\x20-\x7E]/g, "-");
-      const codes = [104]; // Start Code B
-      let checksum = 104;
-      for (let i = 0; i < clean.length; i++) {
-        const c = clean.charCodeAt(i) - 32;
-        codes.push(c);
-        checksum += c * (i + 1);
+      const clean = String(text || "VDL-001").replace(/[^\x20-\x7E]/g, "");
+      const safeStr = clean.length > 0 ? clean : "VDL-001";
+      const codes = [CODE128_START_B];
+      let checksum = CODE128_START_B;
+
+      for (let i = 0; i < safeStr.length; i++) {
+        const val = safeStr.charCodeAt(i) - 32;
+        codes.push(val);
+        checksum += val * (i + 1);
       }
+
       codes.push(checksum % 103);
-      codes.push(106); // Stop
+      codes.push(CODE128_STOP);
 
       const modules = [];
-      codes.forEach((code) => {
-        const pattern = CODE128_PATTERNS[code] || CODE128_PATTERNS[0];
-        for (let i = 0; i < pattern.length; i++) {
-          const width = parseInt(pattern[i], 10);
-          const isBar = i % 2 === 0;
-          for (let w = 0; w < width; w++) {
-            modules.push(isBar ? 1 : 0);
-          }
+      for (const code of codes) {
+        const pat = CODE128_PATTERNS[code] || CODE128_PATTERNS[0];
+        for (let j = 0; j < pat.length; j++) {
+          modules.push(pat[j] === "1" ? 1 : 0);
         }
-      });
+      }
       return modules;
     }
 
-    function renderBarcodeSVG(text, heightPx = 36, quietModules = 10) {
-      const modules = encodeCode128(text);
+    function renderBarcodeSVG(codeText, barHeightPx = 42, quietModules = 10) {
+      const modules = encodeCode128(codeText);
       const totalModules = modules.length + quietModules * 2;
-      let bars = "";
+      let rects = "";
       let i = 0;
       while (i < modules.length) {
         if (modules[i] === 1) {
           let run = 1;
           while (i + run < modules.length && modules[i + run] === 1) run++;
-          bars += `<rect x="${i + quietModules}" y="0" width="${run}" height="${heightPx}" fill="#000000"/>`;
+          rects += `<rect x="${i + quietModules}" y="0" width="${run}" height="${barHeightPx}" fill="#000000" />`;
           i += run;
         } else {
           i++;
         }
       }
-      return `<svg class="barcode-crisp" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalModules} ${heightPx}" preserveAspectRatio="none" style="width:100%;height:${heightPx}px;display:block;background:#ffffff;">${bars}</svg>`;
+      return `<svg class="barcode-crisp w-full h-auto block" viewBox="0 0 ${totalModules} ${barHeightPx}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${totalModules}" height="${barHeightPx}" fill="#ffffff" />${rects}</svg>`;
     }
 
-    function toShortBarcode(barcode, branchCode) {
-      const raw = String(barcode || "").trim().toUpperCase();
-      const shortBranch = String(branchCode || "VDL").replace(/^VDL-/i, "").toUpperCase();
-      const match = raw.match(/(\d+)$/);
-      const num = match ? match[1].padStart(3, "0") : "001";
-      return `${shortBranch}-${num}`;
+    function extractBranchShortPrefix(branchCode) {
+      const clean = String(branchCode || "VDL").trim().toUpperCase();
+      const parts = clean.split("-");
+      if (parts.length >= 2 && parts[0] === "VDL" && parts[1]) {
+        return parts[1].slice(0, 4);
+      }
+      return clean.replace(/[^A-Z0-9]/g, "").slice(0, 4) || "VDL";
     }
 
-    function toLongBarcode(barcode, branchCode) {
-      const raw = String(barcode || "").trim().toUpperCase();
-      const bCode = String(branchCode || "VDL-FTM").toUpperCase();
-      const match = raw.match(/(\d+)$/);
-      const num = match ? match[1].padStart(3, "0") : "001";
+    function extractNumberSuffix(code) {
+      const match = String(code || "").match(/(\d+)\s*$/);
+      return match ? String(parseInt(match[1], 10)).padStart(3, "0") : null;
+    }
+
+    function toShortBarcode(code, branchCode) {
+      const prefix = extractBranchShortPrefix(branchCode);
+      const num = extractNumberSuffix(code) || "001";
+      return `${prefix}-${num}`;
+    }
+
+    function toLongBarcode(code, branchCode) {
+      const bCode = String(branchCode || "VDL-FTM").trim().toUpperCase();
+      const num = extractNumberSuffix(code) || "001";
       return `${bCode}-ALK-${num}`;
     }
 
     function getNextBarcodeForBranch(branchCode) {
-      const shortBranch = String(branchCode || "VDL").replace(/^VDL-/i, "").toUpperCase();
+      const prefix = extractBranchShortPrefix(branchCode);
       let maxNum = 0;
-      appState.equipments.forEach((eq) => {
+      (appState?.equipments || []).forEach((eq) => {
         if (eq.branchCode === branchCode) {
-          const m = String(eq.barcode || "").match(/(\d+)$/);
-          if (m) {
-            const n = parseInt(m[1], 10);
-            if (n > maxNum) maxNum = n;
-          }
+          const n = parseInt(extractNumberSuffix(eq.barcode) || "0", 10);
+          if (n > maxNum) maxNum = n;
         }
       });
-      return `${shortBranch}-${String(maxNum + 1).padStart(3, "0")}`;
+      return `${prefix}-${String(maxNum + 1).padStart(3, "0")}`;
     }
 
     function openNormalizeBarcodeModal() {
       if (!requireAdminAction()) return;
-      document.getElementById("normalize-mode-select").value = "SHORT_KEEP_NUM";
       updateNormalizePreview();
       document.getElementById("normalize-barcode-modal").classList.remove("hidden");
       refreshIcons();
@@ -1690,22 +2054,26 @@
     }
 
     function computeNormalizedBarcodes(mode) {
-      const branchCounters = {};
-      return appState.equipments.map((eq) => {
+      const counters = {};
+      return (appState.equipments || []).map((eq) => {
+        const bCode = eq.branchCode || "VDL-FTM";
+        counters[bCode] = (counters[bCode] || 0) + 1;
+        const seqNum = String(counters[bCode]).padStart(3, "0");
+        const prefix = extractBranchShortPrefix(bCode);
+
         let newCode = eq.barcode;
         if (mode === "SHORT_KEEP_NUM") {
-          newCode = toShortBarcode(eq.barcode, eq.branchCode);
+          newCode = toShortBarcode(eq.barcode, bCode);
         } else if (mode === "SHORT_REINDEX") {
-          branchCounters[eq.branchCode] = (branchCounters[eq.branchCode] || 0) + 1;
-          const shortB = String(eq.branchCode || "VDL").replace(/^VDL-/i, "").toUpperCase();
-          newCode = `${shortB}-${String(branchCounters[eq.branchCode]).padStart(3, "0")}`;
+          newCode = `${prefix}-${seqNum}`;
         } else if (mode === "LONG_KEEP_NUM") {
-          newCode = toLongBarcode(eq.barcode, eq.branchCode);
+          newCode = toLongBarcode(eq.barcode, bCode);
         }
+
         return {
           eqId: eq.id,
           name: eq.name,
-          branchCode: eq.branchCode,
+          branchCode: bCode,
           oldCode: eq.barcode,
           newCode,
           changed: eq.barcode !== newCode
@@ -1909,10 +2277,18 @@
     }
 
     function saveAppState() {
+      const currentIds = (appState.equipments || []).map((e) => e.id);
+      const deletedEquipmentIds = lastKnownEquipmentIds.filter((id) => !currentIds.includes(id));
+      lastKnownEquipmentIds = currentIds;
+
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
         showToast("Penyimpanan lokal penuh! Kurangi ukuran/jumlah foto bukti.", "error");
+      }
+
+      if (typeof window.syncAppStateToCloud === "function") {
+        window.syncAppStateToCloud(appState, { deletedEquipmentIds });
       }
     }
 
@@ -4203,6 +4579,8 @@
 
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
+      if (!container) return;
+
       const toast = document.createElement("div");
       const styles = {
         success: "bg-emerald-900 text-white border-emerald-700",
@@ -4210,43 +4588,78 @@
         warning: "bg-amber-900 text-white border-amber-700",
         info: "bg-slate-900 text-white border-slate-700"
       };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-bold flex items-center justify-between gap-2 animate-modal ${styles[type] || styles.info}`;
-      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      const icons = {
+        success: "check-circle-2",
+        error: "alert-octagon",
+        warning: "alert-triangle",
+        info: "info"
+      };
+
+      toast.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold animate-modal ${
+        styles[type] || styles.info
+      }`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span class="leading-snug">${escapeHTML(message)}</span>
+      `;
+
       container.appendChild(toast);
+      refreshIcons();
+
       setTimeout(() => {
         toast.style.opacity = "0";
-        toast.style.transition = "opacity 0.25s ease";
-        setTimeout(() => toast.remove(), 250);
-      }, 3400);
+        toast.style.transform = "translateY(6px)";
+        toast.style.transition = "all 0.2s ease";
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
     }
 
-    // Tutup modal dengan tombol Escape
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        closeAccountsModal();
-        closePhotoLightbox();
-        closeNormalizeBarcodeModal();
-        closeConfirmModal();
-        closeEquipmentModal();
-        closeLogModal();
-        closeTransferModal();
-        closeStickerModal();
-        closeBatchStickerModal();
-        closeImportModal();
-        closeProfileModal();
-        closeBranchModal();
+    // ==================== 16. INISIALISASI APLIKASI ====================
+    function initApp() {
+      try {
+        loadAppState();
+        lastKnownEquipmentIds = (appState?.equipments || []).map((e) => e.id);
+        restoreSessionUser();
+        applySessionUI();
+        if (currentUser) {
+          renderDashboard();
+        }
+        refreshIcons();
+      } catch (err) {
+        console.error("Gagal inisialisasi aplikasi:", err);
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        [
+          "photo-lightbox-modal",
+          "confirm-modal",
+          "cloud-config-modal",
+          "accounts-modal",
+          "normalize-barcode-modal",
+          "branch-modal",
+          "profile-modal",
+          "import-modal",
+          "batch-sticker-modal",
+          "sticker-modal",
+          "transfer-modal",
+          "log-modal",
+          "equipment-modal"
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains("hidden")) {
+            el.classList.add("hidden");
+          }
+        });
       }
     });
 
-    // Inisialisasi Aplikasi
-    window.addEventListener("DOMContentLoaded", function () {
-      loadAppState();
-      restoreSessionUser();
-      applySessionUI();
-      if (currentUser) {
-        renderDashboard();
-      }
-    });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
